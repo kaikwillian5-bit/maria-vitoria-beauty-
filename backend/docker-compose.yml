@@ -1,0 +1,28 @@
+name: maria-vitoria-beauty
+
+services:
+  backend:
+    build: .
+    container_name: maria-vitoria-backend
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env
+    depends_on:
+      - banco
+
+  banco:
+    image: postgres:16-alpine
+    container_name: maria-vitoria-beauty-banco
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: maria_vitoria
+      POSTGRES_USER: maria
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no arquivo .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:
+    name: backend_postgres_data
