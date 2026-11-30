@@ -177,6 +177,7 @@ min-height:46px;
 .btn-ghost{background:transparent;color:var(--ink-soft);border:1.5px solid var(--line);}
 .btn-ghost:hover{border-color:var(--primary);color:var(--primary-dark);}
 .btn-danger-text{background:none;border:none;color:var(--danger);font-size:12.5px;cursor:pointer;text-decoration:underline;padding:10px 4px;font-family:'Josefin Sans',sans-serif;min-height:44px;}
+.btn-edit-text{background:none;border:none;color:var(--ink-soft);font-size:12.5px;cursor:pointer;text-decoration:underline;padding:10px 4px;font-family:'Josefin Sans',sans-serif;min-height:44px;}
 .btn-small{padding:8px 16px;font-size:13px;}
 /* ---------- Agenda ---------- */
 .cal-nav{display:flex;align-items:center;gap:10px;margin-bottom:18px;flex-wrap:wrap;}
@@ -380,7 +381,8 @@ nav{flex:1;min-width:0;}
 <p class="maint-preview" id="maintPreview"></p>
 </div>
 <div class="divider"></div>
-<button type="submit" class="btn btn-primary">Confirmar marcação</button>
+<button type="submit" class="btn btn-primary" id="apptSubmitBtn">Confirmar marcação</button>
+<button type="button" class="btn btn-ghost" id="apptCancelEdit" style="display:none;margin-left:8px;">Cancelar edição</button>
 </form>
 </div>
 </section>
@@ -441,6 +443,7 @@ nav{flex:1;min-width:0;}
 (function(){
 const state = { services: [], appointments: [] };
 let editingServiceId = null;
+let editingApptId = null;
 
 // URL do backend responsável pelos lembretes automáticos.
 // Troque pela URL gerada no Railway/Render depois do deploy.
@@ -686,6 +689,7 @@ apptDateNotice.hidden = !h;
 if(h) apptDateNotice.textContent = (h.tipo === 'feriado' ? 'Feriado nacional: ' : 'Ponto facultativo: ') + h.name + '. Confirme antes de marcar.';
 }
 function updateMaintBlock(){
+if(editingApptId){ maintBlock.style.display = 'none'; return; }
 const svc = state.services.find(s=>s.id===apptServiceSelect.value);
 const maintSvc = svc && svc.maintenanceId ? state.services.find(s=>s.id===svc.maintenanceId) : null;
 if(!maintSvc){
@@ -753,6 +757,22 @@ apptDateInput.value = yy + '-' + String(mm).padStart(2,'0') + '-' + String(dd).p
 refreshDateInfo();
 });
 
+const apptSubmitBtn = document.getElementById('apptSubmitBtn');
+const apptCancelEdit = document.getElementById('apptCancelEdit');
+
+function exitApptEdit(){
+  editingApptId = null;
+  apptForm.reset();
+  setApptDate(todayISO());
+  apptSubmitBtn.textContent = 'Confirmar marcação';
+  apptCancelEdit.style.display = 'none';
+  populateServiceSelect();
+}
+apptCancelEdit.addEventListener('click', ()=>{
+  exitApptEdit();
+  document.querySelector('[data-tab="agenda"]').click();
+});
+
 apptForm.addEventListener('submit', async (e)=>{
 e.preventDefault();
 if(state.services.length===0){
@@ -772,6 +792,31 @@ const timeVal = apptTimeInput.value;
 // 1) o dia da marcação é feriado?
 const hol = holidayOf(apptDateInput.value);
 if(hol && !confirm(`${formatDateBR(apptDateInput.value)} é ${holidayKind(hol)} (${hol.name}).\n\nMarcar a cliente mesmo assim?`)) return;
+
+if(editingApptId){
+  const a = state.appointments.find(x=>x.id===editingApptId);
+  if(a){
+    a.client = clientName;
+    a.phone = clientPhone;
+    a.serviceId = apptServiceSelect.value;
+    a.service = selectedService ? selectedService.name : '';
+    a.date = apptDateInput.value;
+    a.time = timeVal;
+    await saveData();
+    fetch(API_URL + '/api/appointments', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(a)
+    }).catch(err => console.error('Não sincronizou com o servidor de lembretes:', err));
+    selectedDate = a.date;
+    viewYear = parseInt(a.date.slice(0,4), 10);
+    viewMonth = parseInt(a.date.slice(5,7), 10) - 1;
+  }
+  exitApptEdit();
+  toast('Marcação atualizada!');
+  document.querySelector('[data-tab="agenda"]').click();
+  return;
+}
 
 // 2) o serviço tem manutenção? então ela precisa escolher o prazo
 const maintSvc = selectedService && selectedService.maintenanceId ? state.services.find(s=>s.id===selectedService.maintenanceId) : null;
@@ -951,6 +996,7 @@ item.innerHTML = `
 <div class="service">${svc ? escapeHtml(svc.name) : (a.service ? escapeHtml(a.service) : '(serviço removido)')}${svc ? ' · '+svc.duration+' min' : ''}</div>
 </div>
 <div class="appt-price">${svc ? fmtMoney(svc.price) : ''}</div>
+<button class="btn-edit-text" data-id="${a.id}">editar</button>
 <button class="btn-danger-text" data-id="${a.id}">excluir</button>
 `;
 agendaList.appendChild(item);
@@ -963,6 +1009,23 @@ renderDayDetail();
 }
 
 agendaList.addEventListener('click', async (e)=>{
+const editBtn = e.target.closest('button.btn-edit-text');
+if(editBtn){
+  const a = state.appointments.find(x=>x.id===editBtn.dataset.id);
+  if(!a) return;
+  document.querySelector('[data-tab="marcar"]').click();
+  editingApptId = a.id;
+  document.getElementById('apptClient').value = a.client;
+  document.getElementById('apptPhone').value = a.phone || '';
+  apptServiceSelect.value = a.serviceId;
+  setApptDate(a.date);
+  apptTimeInput.value = a.time;
+  apptSubmitBtn.textContent = 'Salvar alterações';
+  apptCancelEdit.style.display = 'inline-flex';
+  updateMaintBlock();
+  window.scrollTo({top:0, behavior:'smooth'});
+  return;
+}
 const btn = e.target.closest('button.btn-danger-text');
 if(!btn) return;
 state.appointments = state.appointments.filter(a=>a.id!==btn.dataset.id);
