@@ -303,14 +303,24 @@ async function sendWhatsAppTemplate(appointment) {
     })
   });
 
-  const data = await response.json().catch(() => ({}));
+const data = await response.json().catch(() => ({}));
 
-  if (!response.ok) {
-    throw new Error(
-      data.error?.message ||
-      `WhatsApp API retornou HTTP ${response.status}`
-    );
-  }
+if (!response.ok) {
+  console.error(
+    "Resposta completa da Meta:",
+    JSON.stringify(data, null, 2)
+  );
+
+  const metaError = data.error || {};
+
+  throw new Error(
+    `Meta API HTTP ${response.status} | ` +
+    `Código: ${metaError.code || "N/D"} | ` +
+    `Subcódigo: ${metaError.error_subcode || "N/D"} | ` +
+    `Mensagem: ${metaError.message || "Erro desconhecido"}`
+  );
+}
+  
 
   return data.messages?.[0]?.id || null;
 }
