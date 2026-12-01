@@ -1,9 +1,9 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <link rel="icon" type="image/jpeg" href="./icone.jpeg.PNG">
 <link rel="apple-touch-icon" href="./icone.jpeg.PNG">
-<meta name="apple-mobile-web-app-title" content="Maria Vitória">
+<meta name="apple-mobile-web-app-title" content="Maria VitÃ³ria">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#432A15">
@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Maria Vitória Beauty — Agenda</title>
+<title>Maria VitÃ³ria Beauty â€” Agenda</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -231,7 +231,7 @@ background:var(--blush-soft);border:1px solid var(--blush);margin-bottom:12px;
 .empty{text-align:center;padding:40px 20px;color:var(--ink-soft);}
 .empty svg{margin-bottom:12px;opacity:.7;}
 .empty p{font-family:'Josefin Sans',sans-serif;font-weight:400;font-size:17px;margin:0;}
-/* ---------- Serviços ---------- */
+/* ---------- ServiÃ§os ---------- */
 .svc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin-top:18px;}
 .svc-card{border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--field);position:relative;}
 .svc-card .name{font-weight:500;font-size:15px;margin-bottom:6px;padding-right:20px;}
@@ -287,27 +287,27 @@ nav{flex:1;min-width:0;}
 <div class="wrap">
 <header>
 <div class="brand">
-<label class="logo-uploader" id="logoUploader" title="Clique para adicionar a logo do salão">
+<label class="logo-uploader" id="logoUploader" title="Clique para adicionar a logo do salÃ£o">
 <svg class="mono" id="monoFallback" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
 <circle cx="32" cy="32" r="30" style="stroke:var(--accent-gold)" stroke-width="1.4"/>
 <path d="M32 10 C 34 18, 34 18, 32 26 C 30 18, 30 18, 32 10 Z" style="fill:var(--blush)" opacity="0.85"/>
 <text x="32" y="40" text-anchor="middle" font-family="Josefin Sans, sans-serif" font-weight="600" font-size="22" style="fill:var(--primary)">MV</text>
 </svg>
-<img id="logoImg" alt="Logo do salão" style="display:none;">
-<span class="logo-edit-badge">✎</span>
+<img id="logoImg" alt="Logo do salÃ£o" style="display:none;">
+<span class="logo-edit-badge">âœŽ</span>
 <input type="file" id="logoInput" accept="image/*" style="display:none;">
 </label>
 <div class="brand-text">
-<span class="name">Maria Vitória</span>
-<span class="sub">Beauty · Agenda</span>
+<span class="name">Maria VitÃ³ria</span>
+<span class="sub">Beauty Â· Agenda</span>
 </div>
 </div>
 <div class="header-right">
 <nav>
 <button class="tab-btn active" data-tab="agenda">Agenda</button>
-<button class="tab-btn" data-tab="marcar">Nova marcação</button>
-<button class="tab-btn" data-tab="servicos">Serviços</button>
-<button class="tab-btn" data-tab="mensagem">Mensagem</button>
+<button class="tab-btn" data-tab="marcar">Nova marcaÃ§Ã£o</button>
+<button class="tab-btn" data-tab="servicos">ServiÃ§os</button>
+
 </nav>
 <button type="button" class="theme-toggle" id="themeToggle" aria-label="Alternar entre tema claro e escuro" title="Tema claro / escuro">
 <svg class="moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
@@ -319,15 +319,15 @@ nav{flex:1;min-width:0;}
 <!-- AGENDA -->
 <section id="tab-agenda">
 <div class="card">
-<h2>Calendário de marcações</h2>
+<h2>CalendÃ¡rio de marcaÃ§Ãµes</h2>
 <p class="hint">Toque em um dia para ver os detalhes dos atendimentos.</p>
 <div class="cal-nav">
-<button class="icon-btn" id="prevMonth" aria-label="Mês anterior">‹</button>
+<button class="icon-btn" id="prevMonth" aria-label="MÃªs anterior">â€¹</button>
 <div class="cal-title" id="calTitle"></div>
-<button class="icon-btn" id="nextMonth" aria-label="Próximo mês">›</button>
+<button class="icon-btn" id="nextMonth" aria-label="PrÃ³ximo mÃªs">â€º</button>
 <button class="btn btn-ghost btn-small" id="todayBtn">Hoje</button>
 </div>
-<div class="cal-weekdays"><span>Dom</span><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span></div>
+<div class="cal-weekdays"><span>Dom</span><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>SÃ¡b</span></div>
 <div class="cal-grid" id="calGrid"></div>
 <div class="cal-legend"><span><i></i> Feriado nacional</span><span><i class="opt"></i> Ponto facultativo (Carnaval, Corpus Christi)</span></div>
 </div>
@@ -339,11 +339,11 @@ nav{flex:1;min-width:0;}
 </div>
 </section>
 
-<!-- NOVA MARCAÇÃO -->
+<!-- NOVA MARCAÃ‡ÃƒO -->
 <section id="tab-marcar" style="display:none;">
 <div class="card">
-<h2>Nova marcação</h2>
-<p class="hint">Preencha os dados da cliente e do serviço.</p>
+<h2>Nova marcaÃ§Ã£o</h2>
+<p class="hint">Preencha os dados da cliente e do serviÃ§o.</p>
 <form id="apptForm">
 <div class="grid">
 <div class="field">
@@ -355,7 +355,7 @@ nav{flex:1;min-width:0;}
 <input type="tel" id="apptPhone" placeholder="(00) 00000-0000" required>
 </div>
 <div class="field">
-<label>Serviço</label>
+<label>ServiÃ§o</label>
 <select id="apptService" required></select>
 </div>
 <div class="field">
@@ -364,45 +364,45 @@ nav{flex:1;min-width:0;}
 <input type="text" id="apptDateText" inputmode="numeric" placeholder="dd/mm/aaaa" maxlength="10" autocomplete="off">
 <span class="date-pick">
 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
-<input type="date" id="apptDate" tabindex="-1" aria-label="Abrir calendário">
+<input type="date" id="apptDate" tabindex="-1" aria-label="Abrir calendÃ¡rio">
 </span>
 </div>
 <p class="date-notice" id="apptDateNotice" hidden></p>
 </div>
 <div class="field">
-<label>Horário</label>
+<label>HorÃ¡rio</label>
 <input type="time" id="apptTime" required>
 </div>
 </div>
 <div class="maint-block" id="maintBlock" style="display:none;">
-<label id="maintLabel">Manutenção</label>
+<label id="maintLabel">ManutenÃ§Ã£o</label>
 <div class="chips" role="radiogroup" aria-labelledby="maintLabel">
 <label class="chip"><input type="radio" name="maint" value="15"><span>Em 15 dias</span></label>
 <label class="chip"><input type="radio" name="maint" value="20"><span>Em 20 dias</span></label>
-<label class="chip"><input type="radio" name="maint" value="0"><span>Não marcar agora</span></label>
+<label class="chip"><input type="radio" name="maint" value="0"><span>NÃ£o marcar agora</span></label>
 </div>
 <p class="maint-preview" id="maintPreview"></p>
 </div>
 <div class="divider"></div>
-<button type="submit" class="btn btn-primary" id="apptSubmitBtn">Confirmar marcação</button>
-<button type="button" class="btn btn-ghost" id="apptCancelEdit" style="display:none;margin-left:8px;">Cancelar edição</button>
+<button type="submit" class="btn btn-primary" id="apptSubmitBtn">Confirmar marcaÃ§Ã£o</button>
+<button type="button" class="btn btn-ghost" id="apptCancelEdit" style="display:none;margin-left:8px;">Cancelar ediÃ§Ã£o</button>
 </form>
 </div>
 </section>
 
-<!-- SERVIÇOS -->
+<!-- SERVIÃ‡OS -->
 <section id="tab-servicos" style="display:none;">
 <div class="card">
-<h2>Serviços oferecidos</h2>
-<p class="hint">Cadastre os serviços do salão com duração e valor.</p>
+<h2>ServiÃ§os oferecidos</h2>
+<p class="hint">Cadastre os serviÃ§os do salÃ£o com duraÃ§Ã£o e valor.</p>
 <form id="svcForm">
 <div class="grid">
 <div class="field">
-<label>Nome do serviço</label>
-<input type="text" id="svcName" required placeholder="Ex: Alongamento de cílios">
+<label>Nome do serviÃ§o</label>
+<input type="text" id="svcName" required placeholder="Ex: Alongamento de cÃ­lios">
 </div>
 <div class="field">
-<label>Duração (min)</label>
+<label>DuraÃ§Ã£o (min)</label>
 <input type="number" id="svcDuration" required min="5" step="5" placeholder="60">
 </div>
 <div class="field">
@@ -410,32 +410,15 @@ nav{flex:1;min-width:0;}
 <input type="number" id="svcPrice" required min="0" step="0.01" placeholder="80.00">
 </div>
 <div class="field">
-<label>Manutenção (opcional)</label>
-<select id="svcMaint"><option value="">Sem manutenção</option></select>
+<label>ManutenÃ§Ã£o (opcional)</label>
+<select id="svcMaint"><option value="">Sem manutenÃ§Ã£o</option></select>
 </div>
 </div>
-<button type="submit" class="btn btn-primary" style="margin-top:16px;" id="svcSubmitBtn">Adicionar serviço</button>
-<button type="button" class="btn btn-ghost" style="margin-top:16px; margin-left:8px; display:none;" id="svcCancelEdit">Cancelar edição</button>
+<button type="submit" class="btn btn-primary" style="margin-top:16px;" id="svcSubmitBtn">Adicionar serviÃ§o</button>
+<button type="button" class="btn btn-ghost" style="margin-top:16px; margin-left:8px; display:none;" id="svcCancelEdit">Cancelar ediÃ§Ã£o</button>
 </form>
 <div class="divider"></div>
 <div class="svc-grid" id="svcGrid"></div>
-</div>
-</section>
-
-<!-- MENSAGEM DE LEMBRETE -->
-<section id="tab-mensagem" style="display:none;">
-<div class="card">
-<h2>Modelo de confirmação (WhatsApp)</h2>
-<p class="hint">Como a mensagem é enviada pela API oficial do WhatsApp, o texto precisa ser um modelo (template) aprovado pela Meta — não dá para editar por aqui na hora.</p>
-<div class="field">
-<label>Template configurado (enviado 24h antes)</label>
-<input type="text" id="templateConfirmacao" readonly>
-</div>
-<div class="field" style="margin-top:10px;">
-<label>Idioma</label>
-<input type="text" id="templateLang" readonly>
-</div>
-<p class="hint" style="margin-top:16px;">Para mudar o texto: crie um novo modelo no WhatsApp Manager (Meta Business Suite), aguarde a aprovação, e depois atualize o nome dele no arquivo <code>.env</code> do backend (variável <code>WHATSAPP_TEMPLATE_CONFIRMACAO</code>).</p>
 </div>
 </section>
 
@@ -448,7 +431,7 @@ const state = { services: [], appointments: [] };
 let editingServiceId = null;
 let editingApptId = null;
 
-// URL do backend responsável pelos lembretes automáticos.
+// URL do backend responsÃ¡vel pelos lembretes automÃ¡ticos.
 // Troque pela URL gerada no Railway/Render depois do deploy.
 const API_URL = 'https://maria-vitoria-beauty.onrender.com';
 
@@ -461,6 +444,13 @@ setTimeout(()=>toastEl.classList.remove('show'), 2200);
 
 function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
 function fmtMoney(v){ return 'R$ ' + Number(v).toFixed(2).replace('.', ','); }
+function fmtDuration(minutes){
+  const h = Math.floor(Number(minutes) / 60);
+  const m = Number(minutes) % 60;
+  if(h && m) return `${h}h${String(m).padStart(2, '0')}`;
+  if(h) return `${h}h`;
+  return `${m} min`;
+}
 function todayISO(){ const d=new Date(); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,10); }
 function formatDateBR(iso){
 if(!iso) return 'dd/mm/aaaa';
@@ -487,7 +477,7 @@ async function saveData(){
 try{
 localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 }catch(e){
-toast('Não foi possível salvar neste navegador.');
+toast('NÃ£o foi possÃ­vel salvar neste navegador.');
 }
 }
 
@@ -497,7 +487,7 @@ const tabSections = {
 agenda: document.getElementById('tab-agenda'),
 marcar: document.getElementById('tab-marcar'),
 servicos: document.getElementById('tab-servicos'),
-mensagem: document.getElementById('tab-mensagem'),
+
 };
 
 tabButtons.forEach(btn=>{
@@ -508,7 +498,7 @@ Object.keys(tabSections).forEach(k=>tabSections[k].style.display='none');
 tabSections[btn.dataset.tab].style.display='block';
 if(btn.dataset.tab==='agenda') renderAgenda();
 if(btn.dataset.tab==='marcar') populateServiceSelect();
-if(btn.dataset.tab==='mensagem') loadTemplate();
+
 });
 });
 
@@ -530,10 +520,10 @@ function holidaysOfYear(y){
 if(holidayCache[y]) return holidayCache[y];
 const map = {};
 const add = (iso, name, tipo)=>{ map[iso] = { name, tipo }; };
-[['01-01','Confraternização Universal'],['04-21','Tiradentes'],['05-01','Dia do Trabalho'],
-['09-07','Independência do Brasil'],['10-12','Nossa Senhora Aparecida'],['11-02','Finados'],
-['11-15','Proclamação da República'],['12-25','Natal']].forEach(([md,name])=> add(y+'-'+md, name, 'feriado'));
-if(y >= 2024) add(y+'-11-20', 'Dia da Consciência Negra', 'feriado');   // feriado nacional desde 2024
+[['01-01','ConfraternizaÃ§Ã£o Universal'],['04-21','Tiradentes'],['05-01','Dia do Trabalho'],
+['09-07','IndependÃªncia do Brasil'],['10-12','Nossa Senhora Aparecida'],['11-02','Finados'],
+['11-15','ProclamaÃ§Ã£o da RepÃºblica'],['12-25','Natal']].forEach(([md,name])=> add(y+'-'+md, name, 'feriado'));
+if(y >= 2024) add(y+'-11-20', 'Dia da ConsciÃªncia Negra', 'feriado');   // feriado nacional desde 2024
 const pascoa = easterSunday(y);
 add(addDaysISO(isoOfDate(pascoa), -2), 'Sexta-feira Santa', 'feriado');
 add(addDaysISO(isoOfDate(pascoa), -48), 'Carnaval', 'facultativo');
@@ -548,7 +538,7 @@ return holidaysOfYear(parseInt(iso.slice(0,4), 10))[iso] || null;
 }
 function holidayKind(h){ return h.tipo === 'feriado' ? 'feriado nacional' : 'ponto facultativo'; }
 
-/* ---------- Serviços ---------- */
+/* ---------- ServiÃ§os ---------- */
 const svcForm = document.getElementById('svcForm');
 const svcGrid = document.getElementById('svcGrid');
 const svcSubmitBtn = document.getElementById('svcSubmitBtn');
@@ -557,7 +547,7 @@ const svcCancelEdit = document.getElementById('svcCancelEdit');
 const svcMaint = document.getElementById('svcMaint');
 function populateMaintSelect(){
 const atual = svcMaint.value;
-svcMaint.innerHTML = '<option value="">Sem manutenção</option>';
+svcMaint.innerHTML = '<option value="">Sem manutenÃ§Ã£o</option>';
 state.services.filter(s=>s.id!==editingServiceId).forEach(s=>{
 const opt = document.createElement('option');
 opt.value = s.id;
@@ -572,7 +562,7 @@ populateMaintSelect();
 svcGrid.innerHTML = '';
 if(state.services.length===0){
 svcGrid.innerHTML = `<div class="empty" style="grid-column:1/-1;">
-<p>Nenhum serviço cadastrado ainda.</p>
+<p>Nenhum serviÃ§o cadastrado ainda.</p>
 </div>`;
 return;
 }
@@ -582,8 +572,8 @@ const card = document.createElement('div');
 card.className = 'svc-card';
 card.innerHTML = `
 <div class="name">${escapeHtml(s.name)}</div>
-<div class="meta"><span>⏱ ${s.duration} min</span><span>· ${fmtMoney(s.price)}</span></div>
-${manut ? `<div class="meta" style="margin-top:4px;"><span>↻ Manutenção: ${escapeHtml(manut.name)}</span></div>` : ''}
+<div class="meta"><span>â± ${fmtDuration(s.duration)}</span><span>Â· ${fmtMoney(s.price)}</span></div>
+${manut ? `<div class="meta" style="margin-top:4px;"><span>â†» ManutenÃ§Ã£o: ${escapeHtml(manut.name)}</span></div>` : ''}
 <div class="svc-actions">
 <button data-action="edit" data-id="${s.id}">Editar</button>
 <button data-action="delete" data-id="${s.id}">Excluir</button>
@@ -602,7 +592,7 @@ state.services.forEach(s=>{ if(s.maintenanceId===id) s.maintenanceId = null; });
 await saveData();
 renderServices();
 populateServiceSelect();
-toast('Serviço removido.');
+toast('ServiÃ§o removido.');
 } else if(btn.dataset.action==='edit'){
 const s = state.services.find(s=>s.id===id);
 if(!s) return;
@@ -612,7 +602,7 @@ document.getElementById('svcPrice').value = s.price;
 editingServiceId = id;
 populateMaintSelect();
 svcMaint.value = s.maintenanceId || '';
-svcSubmitBtn.textContent = 'Salvar alterações';
+svcSubmitBtn.textContent = 'Salvar alteraÃ§Ãµes';
 svcCancelEdit.style.display = 'inline-flex';
 window.scrollTo({top:0, behavior:'smooth'});
 }
@@ -622,7 +612,7 @@ svcCancelEdit.addEventListener('click', ()=>{
 editingServiceId = null;
 svcForm.reset();
 populateMaintSelect();
-svcSubmitBtn.textContent = 'Adicionar serviço';
+svcSubmitBtn.textContent = 'Adicionar serviÃ§o';
 svcCancelEdit.style.display = 'none';
 });
 
@@ -637,13 +627,13 @@ const maintenanceId = svcMaint.value || null;
 if(editingServiceId){
 const s = state.services.find(s=>s.id===editingServiceId);
 s.name = name; s.duration = duration; s.price = price; s.maintenanceId = maintenanceId;
-toast('Serviço atualizado.');
+toast('ServiÃ§o atualizado.');
 editingServiceId = null;
-svcSubmitBtn.textContent = 'Adicionar serviço';
+svcSubmitBtn.textContent = 'Adicionar serviÃ§o';
 svcCancelEdit.style.display = 'none';
 } else {
 state.services.push({ id: uid(), name, duration, price, maintenanceId });
-toast('Serviço adicionado.');
+toast('ServiÃ§o adicionado.');
 }
 svcForm.reset();
 await saveData();
@@ -651,21 +641,21 @@ renderServices();
 populateServiceSelect();
 });
 
-/* ---------- Nova marcação ---------- */
+/* ---------- Nova marcaÃ§Ã£o ---------- */
 const apptForm = document.getElementById('apptForm');
 const apptServiceSelect = document.getElementById('apptService');
 
 function populateServiceSelect(){
 apptServiceSelect.innerHTML = '';
 if(state.services.length===0){
-apptServiceSelect.innerHTML = '<option value="">Cadastre um serviço primeiro</option>';
+apptServiceSelect.innerHTML = '<option value="">Cadastre um serviÃ§o primeiro</option>';
 updateMaintBlock();
 return;
 }
 state.services.forEach(s=>{
 const opt = document.createElement('option');
 opt.value = s.id;
-opt.textContent = `${s.name} — ${fmtMoney(s.price)} (${s.duration} min)`;
+opt.textContent = `${s.name} â€” ${fmtMoney(s.price)} (${fmtDuration(s.duration)})`;
 apptServiceSelect.appendChild(opt);
 });
 updateMaintBlock();
@@ -702,19 +692,19 @@ maintPreview.textContent = '';
 return;
 }
 maintBlock.style.display = 'block';
-maintLabel.textContent = 'Manutenção: ' + maintSvc.name;
+maintLabel.textContent = 'ManutenÃ§Ã£o: ' + maintSvc.name;
 const choice = selectedMaint();
-let texto = 'Escolha em quantos dias será a manutenção.';
+let texto = 'Escolha em quantos dias serÃ¡ a manutenÃ§Ã£o.';
 let aviso = false;
 if(choice === '0'){
-texto = 'A manutenção não será marcada agora.';
+texto = 'A manutenÃ§Ã£o nÃ£o serÃ¡ marcada agora.';
 } else if(choice && apptDateInput.value){
 const iso = addDaysISO(apptDateInput.value, parseInt(choice, 10));
 const h = holidayOf(iso);
-texto = weekdayName(iso) + ', ' + formatDateBR(iso) + (apptTimeInput.value ? ' às ' + apptTimeInput.value : '');
+texto = weekdayName(iso) + ', ' + formatDateBR(iso) + (apptTimeInput.value ? ' Ã s ' + apptTimeInput.value : '');
 if(h){ texto += ' (' + holidayKind(h) + ': ' + h.name + ')'; aviso = true; }
 } else if(choice){
-texto = 'Informe a data da marcação para ver o dia da manutenção.';
+texto = 'Informe a data da marcaÃ§Ã£o para ver o dia da manutenÃ§Ã£o.';
 }
 maintPreview.textContent = texto;
 maintPreview.classList.toggle('warn', aviso);
@@ -725,7 +715,7 @@ apptTimeInput.addEventListener('input', updateMaintBlock);
 maintBlock.addEventListener('change', updateMaintBlock);
 
 const apptDateInput = document.getElementById('apptDate');      // guarda a data em formato ISO (aaaa-mm-dd)
-const apptDateText = document.getElementById('apptDateText');   // o que a pessoa vê e digita: dd/mm/aaaa
+const apptDateText = document.getElementById('apptDateText');   // o que a pessoa vÃª e digita: dd/mm/aaaa
 
 function setApptDate(iso){
 apptDateInput.value = iso || '';
@@ -734,16 +724,16 @@ refreshDateInfo();
 }
 setApptDate(todayISO());
 
-// escolheu pelo calendário
+// escolheu pelo calendÃ¡rio
 apptDateInput.addEventListener('change', ()=>{
 apptDateText.value = apptDateInput.value ? formatDateBR(apptDateInput.value) : '';
 refreshDateInfo();
 });
 apptDateInput.addEventListener('click', ()=>{
-try{ apptDateInput.showPicker(); }catch(e){ /* navegador sem showPicker: o toque nativo já abre */ }
+try{ apptDateInput.showPicker(); }catch(e){ /* navegador sem showPicker: o toque nativo jÃ¡ abre */ }
 });
 
-// digitou: coloca as barras sozinho e só aceita data que existe
+// digitou: coloca as barras sozinho e sÃ³ aceita data que existe
 apptDateText.addEventListener('input', ()=>{
 const d = apptDateText.value.replace(/\D/g,'').slice(0,8);
 apptDateText.value = d.length > 4 ? d.slice(0,2)+'/'+d.slice(2,4)+'/'+d.slice(4)
@@ -767,7 +757,7 @@ function exitApptEdit(){
   editingApptId = null;
   apptForm.reset();
   setApptDate(todayISO());
-  apptSubmitBtn.textContent = 'Confirmar marcação';
+  apptSubmitBtn.textContent = 'Confirmar marcaÃ§Ã£o';
   apptCancelEdit.style.display = 'none';
   populateServiceSelect();
 }
@@ -779,11 +769,11 @@ apptCancelEdit.addEventListener('click', ()=>{
 apptForm.addEventListener('submit', async (e)=>{
 e.preventDefault();
 if(state.services.length===0){
-toast('Cadastre ao menos um serviço antes de marcar.');
+toast('Cadastre ao menos um serviÃ§o antes de marcar.');
 return;
 }
 if(!apptDateInput.value){
-toast('Informe uma data válida (dd/mm/aaaa).');
+toast('Informe uma data vÃ¡lida (dd/mm/aaaa).');
 apptDateText.focus();
 return;
 }
@@ -792,9 +782,9 @@ const clientName = document.getElementById('apptClient').value.trim();
 const clientPhone = document.getElementById('apptPhone').value.trim();
 const timeVal = apptTimeInput.value;
 
-// 1) o dia da marcação é feriado?
+// 1) o dia da marcaÃ§Ã£o Ã© feriado?
 const hol = holidayOf(apptDateInput.value);
-if(hol && !confirm(`${formatDateBR(apptDateInput.value)} é ${holidayKind(hol)} (${hol.name}).\n\nMarcar a cliente mesmo assim?`)) return;
+if(hol && !confirm(`${formatDateBR(apptDateInput.value)} Ã© ${holidayKind(hol)} (${hol.name}).\n\nMarcar a cliente mesmo assim?`)) return;
 
 if(editingApptId){
   const a = state.appointments.find(x=>x.id===editingApptId);
@@ -810,22 +800,22 @@ if(editingApptId){
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(a)
-    }).catch(err => console.error('Não sincronizou com o servidor de lembretes:', err));
+    }).catch(err => console.error('NÃ£o sincronizou com o servidor de lembretes:', err));
     selectedDate = a.date;
     viewYear = parseInt(a.date.slice(0,4), 10);
     viewMonth = parseInt(a.date.slice(5,7), 10) - 1;
   }
   exitApptEdit();
-  toast('Marcação atualizada!');
+  toast('MarcaÃ§Ã£o atualizada!');
   document.querySelector('[data-tab="agenda"]').click();
   return;
 }
 
-// 2) o serviço tem manutenção? então ela precisa escolher o prazo
+// 2) o serviÃ§o tem manutenÃ§Ã£o? entÃ£o ela precisa escolher o prazo
 const maintSvc = selectedService && selectedService.maintenanceId ? state.services.find(s=>s.id===selectedService.maintenanceId) : null;
 const maintChoice = selectedMaint();
 if(maintSvc && !maintChoice){
-toast('Escolha quando será a manutenção (ou "Não marcar agora").');
+toast('Escolha quando serÃ¡ a manutenÃ§Ã£o (ou "NÃ£o marcar agora").');
 maintBlock.scrollIntoView({ behavior:'smooth', block:'center' });
 return;
 }
@@ -833,7 +823,7 @@ let maintAppt = null;
 if(maintSvc && maintChoice && maintChoice !== '0'){
 const mDate = addDaysISO(apptDateInput.value, parseInt(maintChoice, 10));
 const mh = holidayOf(mDate);
-if(mh && !confirm(`A manutenção cairia em ${formatDateBR(mDate)}, que é ${holidayKind(mh)} (${mh.name}).\n\nMarcar mesmo assim? (Cancele para escolher outro prazo.)`)) return;
+if(mh && !confirm(`A manutenÃ§Ã£o cairia em ${formatDateBR(mDate)}, que Ã© ${holidayKind(mh)} (${mh.name}).\n\nMarcar mesmo assim? (Cancele para escolher outro prazo.)`)) return;
 maintAppt = { id: uid(), client: clientName, phone: clientPhone, serviceId: maintSvc.id, service: maintSvc.name, date: mDate, time: timeVal };
 }
 
@@ -850,19 +840,19 @@ const novas = maintAppt ? [appt, maintAppt] : [appt];
 novas.forEach(a => state.appointments.push(a));
 await saveData();
 
-// Envia para o backend cuidar do lembrete automático de WhatsApp (uma chamada por marcação)
+// Envia para o backend cuidar do lembrete automÃ¡tico de WhatsApp (uma chamada por marcaÃ§Ã£o)
 novas.forEach(a => {
 fetch(API_URL + '/api/appointments', {
 method: 'POST',
 headers: { 'Content-Type': 'application/json' },
 body: JSON.stringify(a)
-}).catch(err => console.error('Não sincronizou com o servidor de lembretes:', err));
+}).catch(err => console.error('NÃ£o sincronizou com o servidor de lembretes:', err));
 });
 
 apptForm.reset();
 setApptDate(todayISO());
 populateServiceSelect();
-toast(maintAppt ? `Marcação e manutenção (${formatDateBR(maintAppt.date)}) confirmadas!` : 'Marcação confirmada!');
+toast(maintAppt ? `MarcaÃ§Ã£o e manutenÃ§Ã£o (${formatDateBR(maintAppt.date)}) confirmadas!` : 'MarcaÃ§Ã£o confirmada!');
 
 // leva para a agenda do dia marcado
 selectedDate = appt.date;
@@ -875,9 +865,9 @@ tabSections.agenda.style.display = 'block';
 renderAgenda();
 });
 
-/* ---------- Agenda (calendário) ---------- */
-const MONTHS = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
-const WEEKDAYS = ['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
+/* ---------- Agenda (calendÃ¡rio) ---------- */
+const MONTHS = ['janeiro','fevereiro','marÃ§o','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const WEEKDAYS = ['domingo','segunda-feira','terÃ§a-feira','quarta-feira','quinta-feira','sexta-feira','sÃ¡bado'];
 
 const calGrid = document.getElementById('calGrid');
 const calTitle = document.getElementById('calTitle');
@@ -982,7 +972,7 @@ agendaList.innerHTML = `<div class="empty">
 <path d="M20 6 C22 14, 22 14, 20 22 C18 14, 18 14, 20 6 Z" style="fill:var(--blush)"/>
 <circle cx="20" cy="26" r="2" style="fill:var(--accent-gold)"/>
 </svg>
-<p>Nenhuma marcação para este dia.</p>
+<p>Nenhuma marcaÃ§Ã£o para este dia.</p>
 </div>`;
 return;
 }
@@ -995,9 +985,8 @@ item.className = 'appt-item';
 item.innerHTML = `
 <div class="appt-time">${a.time}</div>
 <div class="appt-info">
-<div class="client">${escapeHtml(a.client)}${a.phone ? ' · '+escapeHtml(a.phone) : ''}</div>
-<div class="service">${svc ? escapeHtml(svc.name) : (a.service ? escapeHtml(a.service) : '(serviço removido)')}${svc ? ' · '+svc.duration+' min' : ''}</div>
-</div>
+<div class="client">${escapeHtml(a.client)}${a.phone ? ' Â· '+escapeHtml(a.phone) : ''}</div>
+<div class="service">${svc ? escapeHtml(svc.name) : (a.service ? escapeHtml(a.service) : '(serviÃ§o removido)')}${svc ? ' Â· '+fmtDuration(svc.duration) : ''}</div>
 <div class="appt-price">${svc ? fmtMoney(svc.price) : ''}</div>
 <button class="btn-edit-text" data-id="${a.id}">editar</button>
 <button class="btn-danger-text" data-id="${a.id}">excluir</button>
@@ -1023,7 +1012,7 @@ if(editBtn){
   apptServiceSelect.value = a.serviceId;
   setApptDate(a.date);
   apptTimeInput.value = a.time;
-  apptSubmitBtn.textContent = 'Salvar alterações';
+  apptSubmitBtn.textContent = 'Salvar alteraÃ§Ãµes';
   apptCancelEdit.style.display = 'inline-flex';
   updateMaintBlock();
   window.scrollTo({top:0, behavior:'smooth'});
@@ -1034,12 +1023,12 @@ if(!btn) return;
 state.appointments = state.appointments.filter(a=>a.id!==btn.dataset.id);
 await saveData();
 
-// Propaga a exclusão para o backend, evitando confirmação de horário cancelado
+// Propaga a exclusÃ£o para o backend, evitando confirmaÃ§Ã£o de horÃ¡rio cancelado
 fetch(API_URL + '/api/appointments/' + btn.dataset.id, { method: 'DELETE' })
-.catch(err => console.error('Não sincronizou exclusão:', err));
+.catch(err => console.error('NÃ£o sincronizou exclusÃ£o:', err));
 
 renderAgenda();
-toast('Marcação excluída.');
+toast('MarcaÃ§Ã£o excluÃ­da.');
 });
 
 function escapeHtml(str){
@@ -1048,19 +1037,7 @@ d.textContent = str;
 return d.innerHTML;
 }
 
-/* ---------- Modelo de lembrete (somente leitura) ---------- */
-async function loadTemplate(){
-try{
-const res = await fetch(API_URL + '/api/settings/reminder-template');
-const data = await res.json();
-document.getElementById('templateConfirmacao').value = data.template_confirmacao;
-document.getElementById('templateLang').value = data.template_lang;
-}catch(err){
-console.error('Não foi possível carregar informações do template:', err);
-}
-}
-
-/* ---------- Logo do salão ---------- */
+/* ---------- Logo do salÃ£o ---------- */
 const LOGO_STORAGE_KEY = 'mvb-logo';
 const logoInput = document.getElementById('logoInput');
 const logoImg = document.getElementById('logoImg');
@@ -1084,7 +1061,7 @@ const reader = new FileReader();
 reader.onload = (e)=>{
 const img = new Image();
 img.onload = ()=>{
-const size = 160; // logo fica quadrada, redimensionada para caber bem no círculo
+const size = 160; // logo fica quadrada, redimensionada para caber bem no cÃ­rculo
 const canvas = document.createElement('canvas');
 canvas.width = size; canvas.height = size;
 const ctx = canvas.getContext('2d');
@@ -1097,7 +1074,7 @@ localStorage.setItem(LOGO_STORAGE_KEY, dataUrl);
 showLogo(dataUrl);
 toast('Logo atualizada!');
 }catch(err){
-toast('Não foi possível salvar a logo (imagem muito grande).');
+toast('NÃ£o foi possÃ­vel salvar a logo (imagem muito grande).');
 }
 };
 img.src = e.target.result;
@@ -1130,18 +1107,18 @@ applyTheme(currentTheme());
 themeToggle.addEventListener('click', ()=>{
 const next = currentTheme() === 'dark' ? 'light' : 'dark';
 applyTheme(next);
-try{ localStorage.setItem(THEME_KEY, next); }catch(e){ /* sem armazenamento: vale só nesta visita */ }
+try{ localStorage.setItem(THEME_KEY, next); }catch(e){ /* sem armazenamento: vale sÃ³ nesta visita */ }
 });
 
 /* ---------- Init ---------- */
 (async function init(){
 await loadData();
 if(state.services.length===0){
-// serviços de exemplo para começar
+// serviÃ§os de exemplo para comeÃ§ar
 const idAlongamento = uid(), idManutencao = uid();
 state.services = [
-{ id: idAlongamento, name:'Alongamento de cílios', duration:150, price:150, maintenanceId: idManutencao },
-{ id: idManutencao, name:'Manutenção de cílios', duration:75, price:90 },
+{ id: idAlongamento, name:'Alongamento de cÃ­lios', duration:150, price:150, maintenanceId: idManutencao },
+{ id: idManutencao, name:'ManutenÃ§Ã£o de cÃ­lios', duration:75, price:90 },
 { id: uid(), name:'Design de sobrancelhas', duration:30, price:35 },
 ];
 await saveData();
@@ -1155,3 +1132,4 @@ renderAgenda();
 </script>
 </body>
 </html>
+
