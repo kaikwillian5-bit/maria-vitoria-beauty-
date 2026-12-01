@@ -516,6 +516,36 @@
         font-family: "Josefin Sans", sans-serif;
         min-height: 44px;
       }
+      .addon-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 40px;
+        padding: 0 14px;
+        border: 1.5px solid var(--line);
+        border-radius: 999px;
+        background: var(--field);
+        color: var(--ink);
+        font-family: "Josefin Sans", sans-serif;
+        font-size: 13.5px;
+        font-weight: 500;
+        cursor: pointer;
+      }
+      .addon-pill:hover {
+        border-color: var(--danger);
+      }
+      .addon-pill b {
+        color: var(--danger);
+        font-weight: 600;
+      }
+      .addon-group {
+        margin-top: 10px;
+      }
+      .addon-group > .sub {
+        font-size: 12px;
+        color: var(--ink-soft);
+        margin-bottom: 4px;
+      }
       .btn-small {
         padding: 8px 16px;
         font-size: 13px;
@@ -1141,6 +1171,12 @@
                 <input type="time" id="apptTime" required />
               </div>
             </div>
+            <div class="maint-block" id="extrasBlock" style="display: none">
+              <label>Outros serviços (opcional)</label>
+              <div class="chips" id="extraChips"></div>
+              <div id="addonWrap"></div>
+              <p class="maint-preview" id="totalPreview"></p>
+            </div>
             <div class="maint-block" id="maintBlock" style="display: none">
               <label id="maintLabel">Manutenção</label>
               <div class="chips" role="radiogroup" aria-labelledby="maintLabel">
@@ -1183,6 +1219,19 @@
                 </select>
               </div>
             </div>
+            <div class="maint-block">
+              <label>Adicionais deste serviço (opcional)</label>
+              <div class="grid">
+                <div class="field">
+                  <input type="text" id="addonName" placeholder="Ex: Com tintura" />
+                </div>
+                <div class="field">
+                  <input type="number" id="addonPrice" min="0" step="0.01" placeholder="Valor a mais (R$) Ex: 20.00" />
+                </div>
+              </div>
+              <button type="button" class="btn btn-ghost btn-small" id="addonAddBtn" style="margin-top: 10px">+ Adicionar adicional</button>
+              <div class="chips" id="addonList" style="margin-top: 10px"></div>
+            </div>
             <button type="submit" class="btn btn-primary" style="margin-top: 16px" id="svcSubmitBtn">Adicionar serviço</button>
             <button type="button" class="btn btn-ghost" style="margin-top: 16px; margin-left: 8px; display: none" id="svcCancelEdit">
               Cancelar edição
@@ -1213,6 +1262,10 @@
         const API_URL = "https://maria-vitoria-beauty.onrender.com";
 
         const toastEl = document.getElementById("toast");
+        // o servidor continua recebendo exatamente os mesmos campos de antes
+        function payloadServidor(a) {
+          return { id: a.id, client: a.client, phone: a.phone, serviceId: a.serviceId, service: a.service, date: a.date, time: a.time };
+        }
         let toastTimer = null;
         function toast(msg, ms) {
           toastEl.textContent = msg;
@@ -1384,6 +1437,42 @@
           svcMaint.value = state.services.some((s) => s.id === atual && s.id !== editingServiceId) ? atual : "";
         }
 
+        let pendingAddons = [];
+        const addonNameInput = document.getElementById("addonName");
+        const addonPriceInput = document.getElementById("addonPrice");
+        const addonListEl = document.getElementById("addonList");
+        function renderAddonList() {
+          addonListEl.innerHTML = pendingAddons
+            .map(
+              (ad) =>
+                `<button type="button" class="addon-pill" data-id="${ad.id}" title="Remover">${escapeHtml(ad.name)} · +${fmtMoney(ad.price)} <b>✕</b></button>`,
+            )
+            .join("");
+        }
+        // adiciona o adicional digitado; devolve false se estiver preenchido pela metade
+        function addPendingAddon() {
+          const name = addonNameInput.value.trim();
+          const raw = addonPriceInput.value;
+          if (!name && raw === "") return true;
+          const price = parseFloat(raw);
+          if (!name || isNaN(price) || price < 0) {
+            toast("Preencha o nome e o valor do adicional.");
+            return false;
+          }
+          pendingAddons.push({ id: uid(), name, price });
+          addonNameInput.value = "";
+          addonPriceInput.value = "";
+          renderAddonList();
+          return true;
+        }
+        document.getElementById("addonAddBtn").addEventListener("click", addPendingAddon);
+        addonListEl.addEventListener("click", (e) => {
+          const b = e.target.closest("button[data-id]");
+          if (!b) return;
+          pendingAddons = pendingAddons.filter((x) => x.id !== b.dataset.id);
+          renderAddonList();
+        });
+
         function renderServices() {
           populateMaintSelect();
           svcGrid.innerHTML = "";
@@ -1401,6 +1490,7 @@
 <div class="name">${escapeHtml(s.name)}</div>
 <div class="meta"><span>⏱ ${fmtDuration(s.duration)}</span><span>· ${fmtMoney(s.price)}</span></div>
 ${manut ? `<div class="meta" style="margin-top:4px;"><span>↻ Manutenção: ${escapeHtml(manut.name)}</span></div>` : ""}
+${(s.addons || []).map((ad) => `<div class="meta" style="margin-top:4px;"><span>＋ ${escapeHtml(ad.name)} (+${fmtMoney(ad.price)})</span></div>`).join("")}
 <div class="svc-actions">
 <button data-action="edit" data-id="${s.id}">Editar</button>
 <button data-action="delete" data-id="${s.id}">Excluir</button>
@@ -1429,6 +1519,8 @@ ${manut ? `<div class="meta" style="margin-top:4px;"><span>↻ Manutenção: ${e
             document.getElementById("svcDuration").value = s.duration;
             document.getElementById("svcPrice").value = s.price;
             editingServiceId = id;
+            pendingAddons = (s.addons || []).map((ad) => ({ ...ad }));
+            renderAddonList();
             populateMaintSelect();
             svcMaint.value = s.maintenanceId || "";
             svcSubmitBtn.textContent = "Salvar alterações";
@@ -1440,6 +1532,8 @@ ${manut ? `<div class="meta" style="margin-top:4px;"><span>↻ Manutenção: ${e
         svcCancelEdit.addEventListener("click", () => {
           editingServiceId = null;
           svcForm.reset();
+          pendingAddons = [];
+          renderAddonList();
           populateMaintSelect();
           svcSubmitBtn.textContent = "Adicionar serviço";
           svcCancelEdit.style.display = "none";
@@ -1451,7 +1545,9 @@ ${manut ? `<div class="meta" style="margin-top:4px;"><span>↻ Manutenção: ${e
           const duration = parseInt(document.getElementById("svcDuration").value, 10);
           const price = parseFloat(document.getElementById("svcPrice").value);
           if (!name || !duration || isNaN(price)) return;
+          if (!addPendingAddon()) return;
           const maintenanceId = svcMaint.value || null;
+          const addons = pendingAddons.map((ad) => ({ ...ad }));
 
           if (editingServiceId) {
             const s = state.services.find((s) => s.id === editingServiceId);
@@ -1459,15 +1555,18 @@ ${manut ? `<div class="meta" style="margin-top:4px;"><span>↻ Manutenção: ${e
             s.duration = duration;
             s.price = price;
             s.maintenanceId = maintenanceId;
+            s.addons = addons;
             toast("Serviço atualizado.");
             editingServiceId = null;
             svcSubmitBtn.textContent = "Adicionar serviço";
             svcCancelEdit.style.display = "none";
           } else {
-            state.services.push({ id: uid(), name, duration, price, maintenanceId });
+            state.services.push({ id: uid(), name, duration, price, maintenanceId, addons });
             toast("Serviço adicionado.");
           }
           svcForm.reset();
+          pendingAddons = [];
+          renderAddonList();
           await saveData();
           renderServices();
           populateServiceSelect();
@@ -1477,10 +1576,116 @@ ${manut ? `<div class="meta" style="margin-top:4px;"><span>↻ Manutenção: ${e
         const apptForm = document.getElementById("apptForm");
         const apptServiceSelect = document.getElementById("apptService");
 
+        // serviços extras e adicionais escolhidos na marcação em andamento
+        let extraSet = new Set();
+        let addonSet = new Set();
+        const extrasBlock = document.getElementById("extrasBlock");
+        const extraChips = document.getElementById("extraChips");
+        const addonWrap = document.getElementById("addonWrap");
+        const totalPreview = document.getElementById("totalPreview");
+
+        function currentServiceIds() {
+          const main = apptServiceSelect.value;
+          if (!main) return [];
+          return [main, ...[...extraSet].filter((id) => id !== main && state.services.some((s) => s.id === id))];
+        }
+        // junta serviços + adicionais escolhidos: nomes, total e duração
+        function calcSelection() {
+          const ids = currentServiceIds();
+          const addons = [];
+          let total = 0;
+          let duration = 0;
+          const names = [];
+          ids.forEach((id) => {
+            const sv = state.services.find((x) => x.id === id);
+            if (!sv) return;
+            total += Number(sv.price) || 0;
+            duration += Number(sv.duration) || 0;
+            const chosen = (sv.addons || []).filter((ad) => addonSet.has(id + ":" + ad.id));
+            chosen.forEach((ad) => {
+              total += Number(ad.price) || 0;
+              addons.push({ serviceId: id, addonId: ad.id, name: ad.name, price: ad.price });
+            });
+            names.push(sv.name + (chosen.length ? " (" + chosen.map((ad) => ad.name).join(", ") + ")" : ""));
+          });
+          return { ids, addons, total, duration, name: names.join(" + ") };
+        }
+        function updateTotalPreview() {
+          const sel = calcSelection();
+          if (!sel.ids.length) {
+            totalPreview.textContent = "";
+            return;
+          }
+          totalPreview.textContent = "Total: " + fmtMoney(sel.total) + " · Duração: " + fmtDuration(sel.duration);
+        }
+        function renderExtras() {
+          const main = apptServiceSelect.value;
+          const others = state.services.filter((s) => s.id !== main);
+          extraSet.forEach((id) => {
+            if (id === main || !state.services.some((s) => s.id === id)) extraSet.delete(id);
+          });
+          const mainSvc = state.services.find((s) => s.id === main);
+          const hasAddons = currentServiceIds().some((id) => (state.services.find((x) => x.id === id).addons || []).length);
+          if (!mainSvc || (!others.length && !hasAddons)) {
+            extrasBlock.style.display = "none";
+            extraChips.innerHTML = "";
+            addonWrap.innerHTML = "";
+            totalPreview.textContent = "";
+            return;
+          }
+          extrasBlock.style.display = "block";
+          extraChips.innerHTML = others
+            .map(
+              (s) =>
+                `<label class="chip"><input type="checkbox" data-kind="extra" value="${s.id}"${extraSet.has(s.id) ? " checked" : ""} /><span>${escapeHtml(s.name)}</span></label>`,
+            )
+            .join("");
+          addonWrap.innerHTML = currentServiceIds()
+            .map((id) => {
+              const sv = state.services.find((x) => x.id === id);
+              if (!sv || !(sv.addons || []).length) return "";
+              return `<div class="addon-group"><div class="sub">Adicionais de ${escapeHtml(sv.name)}</div><div class="chips">${sv.addons
+                .map(
+                  (ad) =>
+                    `<label class="chip"><input type="checkbox" data-kind="addon" value="${id}:${ad.id}"${addonSet.has(id + ":" + ad.id) ? " checked" : ""} /><span>${escapeHtml(ad.name)} (+${fmtMoney(ad.price)})</span></label>`,
+                )
+                .join("")}</div></div>`;
+            })
+            .join("");
+          updateTotalPreview();
+        }
+        function resetExtras() {
+          extraSet = new Set();
+          addonSet = new Set();
+          renderExtras();
+        }
+        extrasBlock.addEventListener("change", (e) => {
+          const input = e.target.closest("input[data-kind]");
+          if (!input) return;
+          const set = input.dataset.kind === "extra" ? extraSet : addonSet;
+          if (input.checked) set.add(input.value);
+          else set.delete(input.value);
+          // ao tirar um serviço, some também com os adicionais dele
+          if (input.dataset.kind === "extra" && !input.checked) {
+            [...addonSet].forEach((k) => {
+              if (k.startsWith(input.value + ":")) addonSet.delete(k);
+            });
+          }
+          renderExtras();
+          updateMaintBlock();
+        });
+        apptServiceSelect.addEventListener("change", () => {
+          [...addonSet].forEach((k) => {
+            if (!currentServiceIds().includes(k.split(":")[0])) addonSet.delete(k);
+          });
+          renderExtras();
+        });
+
         function populateServiceSelect() {
           apptServiceSelect.innerHTML = "";
           if (state.services.length === 0) {
             apptServiceSelect.innerHTML = '<option value="">Cadastre um serviço primeiro</option>';
+            resetExtras();
             updateMaintBlock();
             return;
           }
@@ -1490,6 +1695,7 @@ ${manut ? `<div class="meta" style="margin-top:4px;"><span>↻ Manutenção: ${e
             opt.textContent = `${s.name} — ${fmtMoney(s.price)} (${fmtDuration(s.duration)})`;
             apptServiceSelect.appendChild(opt);
           });
+          resetExtras();
           updateMaintBlock();
         }
 
@@ -1513,15 +1719,19 @@ ${manut ? `<div class="meta" style="margin-top:4px;"><span>↻ Manutenção: ${e
           const sv = state.services.find((x) => x.id === serviceId);
           return sv ? Number(sv.duration) || 30 : 30;
         }
+        function apptDuration(a) {
+          const ids = [a.serviceId, ...(a.extraServiceIds || [])];
+          return ids.reduce((sum, id) => sum + durationOf(id), 0);
+        }
         // devolve a marcação que bate com o horário pedido, se houver
-        function conflitoCom(date, time, serviceId, ignoreId) {
+        function conflitoCom(date, time, duration, ignoreId) {
           const ini = toMinutes(time);
-          const fim = ini + durationOf(serviceId);
+          const fim = ini + duration;
           return (
             state.appointments.find((o) => {
               if (o.id === ignoreId || o.date !== date) return false;
               const oIni = toMinutes(o.time);
-              const oFim = oIni + durationOf(o.serviceId);
+              const oFim = oIni + apptDuration(o);
               return ini < oFim && oIni < fim;
             }) || null
           );
@@ -1542,13 +1752,22 @@ ${manut ? `<div class="meta" style="margin-top:4px;"><span>↻ Manutenção: ${e
             apptDateNotice.textContent =
               (h.tipo === "feriado" ? "Feriado nacional: " : "Ponto facultativo: ") + h.name + ". Confirme antes de marcar.";
         }
+        function maintOfSelection() {
+          for (const id of currentServiceIds()) {
+            const sv = state.services.find((s) => s.id === id);
+            if (sv && sv.maintenanceId) {
+              const m = state.services.find((s) => s.id === sv.maintenanceId);
+              if (m) return m;
+            }
+          }
+          return null;
+        }
         function updateMaintBlock() {
           if (editingApptId) {
             maintBlock.style.display = "none";
             return;
           }
-          const svc = state.services.find((s) => s.id === apptServiceSelect.value);
-          const maintSvc = svc && svc.maintenanceId ? state.services.find((s) => s.id === svc.maintenanceId) : null;
+          const maintSvc = maintOfSelection();
           if (!maintSvc) {
             maintBlock.style.display = "none";
             maintBlock.querySelectorAll("input").forEach((i) => {
@@ -1655,6 +1874,7 @@ ${manut ? `<div class="meta" style="margin-top:4px;"><span>↻ Manutenção: ${e
             return;
           }
           const selectedService = state.services.find((s) => s.id === apptServiceSelect.value);
+          const sel = calcSelection();
           const clientName = document.getElementById("apptClient").value.trim();
           const clientPhone = document.getElementById("apptPhone").value.trim();
           const timeVal = apptTimeInput.value;
@@ -1664,7 +1884,7 @@ ${manut ? `<div class="meta" style="margin-top:4px;"><span>↻ Manutenção: ${e
           if (hol && !confirm(`${formatDateBR(apptDateInput.value)} é ${holidayKind(hol)} (${hol.name}).\n\nMarcar a cliente mesmo assim?`))
             return;
 
-          const conflito = conflitoCom(apptDateInput.value, timeVal, apptServiceSelect.value, editingApptId);
+          const conflito = conflitoCom(apptDateInput.value, timeVal, sel.duration || 30, editingApptId);
           if (conflito && !confirm(avisoConflito(conflito))) return;
 
           if (editingApptId) {
@@ -1673,14 +1893,17 @@ ${manut ? `<div class="meta" style="margin-top:4px;"><span>↻ Manutenção: ${e
               a.client = clientName;
               a.phone = clientPhone;
               a.serviceId = apptServiceSelect.value;
-              a.service = selectedService ? selectedService.name : "";
+              a.service = sel.name || (selectedService ? selectedService.name : "");
+              a.extraServiceIds = sel.ids.slice(1);
+              a.addons = sel.addons;
+              a.total = sel.total;
               a.date = apptDateInput.value;
               a.time = timeVal;
               await saveData();
               syncServidor(API_URL + "/api/appointments", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(a),
+                body: JSON.stringify(payloadServidor(a)),
               }).catch((err) => console.error("Não sincronizou com o servidor de lembretes:", err));
               selectedDate = a.date;
               viewYear = parseInt(a.date.slice(0, 4), 10);
@@ -1693,8 +1916,7 @@ ${manut ? `<div class="meta" style="margin-top:4px;"><span>↻ Manutenção: ${e
           }
 
           // 2) o serviço tem manutenção? então ela precisa escolher o prazo
-          const maintSvc =
-            selectedService && selectedService.maintenanceId ? state.services.find((s) => s.id === selectedService.maintenanceId) : null;
+          const maintSvc = maintOfSelection();
           const maintChoice = selectedMaint();
           if (maintSvc && !maintChoice) {
             toast('Escolha quando será a manutenção (ou "Não marcar agora").');
@@ -1712,7 +1934,7 @@ ${manut ? `<div class="meta" style="margin-top:4px;"><span>↻ Manutenção: ${e
               )
             )
               return;
-            const mConflito = conflitoCom(mDate, timeVal, maintSvc.id, null);
+            const mConflito = conflitoCom(mDate, timeVal, durationOf(maintSvc.id), null);
             if (mConflito && !confirm("Manutenção em " + formatDateBR(mDate) + ". " + avisoConflito(mConflito))) return;
             maintAppt = {
               id: uid(),
@@ -1722,6 +1944,7 @@ ${manut ? `<div class="meta" style="margin-top:4px;"><span>↻ Manutenção: ${e
               service: maintSvc.name,
               date: mDate,
               time: timeVal,
+              total: Number(maintSvc.price) || 0,
             };
           }
 
@@ -1730,9 +1953,12 @@ ${manut ? `<div class="meta" style="margin-top:4px;"><span>↻ Manutenção: ${e
             client: clientName,
             phone: clientPhone,
             serviceId: apptServiceSelect.value,
-            service: selectedService ? selectedService.name : "",
+            service: sel.name || (selectedService ? selectedService.name : ""),
             date: apptDateInput.value,
             time: timeVal,
+            extraServiceIds: sel.ids.slice(1),
+            addons: sel.addons,
+            total: sel.total,
           };
           const novas = maintAppt ? [appt, maintAppt] : [appt];
           novas.forEach((a) => state.appointments.push(a));
@@ -1743,7 +1969,7 @@ ${manut ? `<div class="meta" style="margin-top:4px;"><span>↻ Manutenção: ${e
             syncServidor(API_URL + "/api/appointments", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(a),
+              body: JSON.stringify(payloadServidor(a)),
             }).catch((err) => console.error("Não sincronizou com o servidor de lembretes:", err));
           });
 
@@ -1904,6 +2130,7 @@ ${manut ? `<div class="meta" style="margin-top:4px;"><span>↻ Manutenção: ${e
           agendaList.innerHTML = "";
           dayAppts.forEach((a) => {
             const svc = state.services.find((s) => s.id === a.serviceId);
+            const multi = (a.extraServiceIds || []).length > 0 || (a.addons || []).length > 0;
             const item = document.createElement("div");
             item.className = "appt-item";
             item.innerHTML = `
@@ -1911,10 +2138,10 @@ ${manut ? `<div class="meta" style="margin-top:4px;"><span>↻ Manutenção: ${e
 <div class="appt-info">
 <div class="client">${escapeHtml(a.client)}</div>
 ${a.phone ? `<div class="phone">${escapeHtml(a.phone)}</div>` : ""}
-<div class="service">${svc ? escapeHtml(svc.name) : a.service ? escapeHtml(a.service) : "(serviço removido)"}${svc ? " · " + fmtDuration(svc.duration) : ""}</div>
+<div class="service">${multi || !svc ? (a.service ? escapeHtml(a.service) : "(serviço removido)") : escapeHtml(svc.name)}${svc ? " · " + fmtDuration(apptDuration(a)) : ""}</div>
 </div>
 <div class="appt-side">
-<div class="appt-price">${svc ? fmtMoney(svc.price) : ""}</div>
+<div class="appt-price">${a.total != null ? fmtMoney(a.total) : svc ? fmtMoney(svc.price) : ""}</div>
 <div class="appt-actions">
 <button class="btn-edit-text" data-id="${a.id}">editar</button>
 <button class="btn-danger-text" data-id="${a.id}">excluir</button>
@@ -1939,6 +2166,9 @@ ${a.phone ? `<div class="phone">${escapeHtml(a.phone)}</div>` : ""}
             document.getElementById("apptClient").value = a.client;
             document.getElementById("apptPhone").value = a.phone || "";
             apptServiceSelect.value = a.serviceId;
+            extraSet = new Set(a.extraServiceIds || []);
+            addonSet = new Set((a.addons || []).map((ad) => ad.serviceId + ":" + ad.addonId));
+            renderExtras();
             setApptDate(a.date);
             apptTimeInput.value = a.time;
             apptSubmitBtn.textContent = "Salvar alterações";
