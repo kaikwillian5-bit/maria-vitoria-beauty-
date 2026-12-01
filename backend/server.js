@@ -12,10 +12,14 @@ const TIME_ZONE = process.env.TIME_ZONE || "America/Sao_Paulo";
 const API_VERSION = process.env.WHATSAPP_API_VERSION || "v27.0";
 
 app.use(cors({
-  origin: process.env.CORS_ORIGIN
-    ? process.env.CORS_ORIGIN.split(",").map(value => value.trim())
-    : "*"
+  origin: [
+    "https://kaikwillian5-bit.github.io"
+  ],
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization", "x-test-key"]
 }));
+
+app.options(/.*/, cors());
 
 app.use(express.json({ limit: "100kb" }));
 
