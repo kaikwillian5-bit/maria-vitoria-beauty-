@@ -398,20 +398,28 @@ app.post("/api/whatsapp/test", async (req, res) => {
 let reminderJobRunning = false;
 
 async function processReminders() {
-  if (reminderJobRunning) return;
+  if (reminderJobRunning) {
+    console.log("[LEMBRETES] Já existe uma execução em andamento.");
+    return;
+  }
 
   reminderJobRunning = true;
 
   try {
-    const due = await pool.query(`
-      SELECT
-        id,
-        client,
-        phone,
-        service,
-        appointment_date,
-        appointment_time,
-        appointment_at
+    console.log("[LEMBRETES] Iniciando verificação...");
+
+    // Verifica o horário atual do banco de dados.
+    const clock = await pool.query(`
+      SELECT NOW() AS horario_banco,
+             NOW() AT TIME ZONE $1 AS horario_local
+    `, [TIME_ZONE]);
+
+    console.log("[LEMBRETES] Relógio:", clock.rows[0]);
+
+    // Busca agendamentos que precisam receber lembrete.
+    const result = await pool.query(`
+      SELECT id, client, phone, service,
+             appointment_date, appointment_time, appointment_at
       FROM appointments
       WHERE reminder_sent_at IS NULL
         AND appointment_at > NOW()
@@ -420,45 +428,68 @@ async function processReminders() {
       LIMIT 50
     `);
 
-    for (const appointment of due.rows) {
-      try {
-        const messageId =
-          await sendWhatsAppTemplate(appointment);
+    console.log(
+      `[LEMBRETES] Agendamentos encontrados: ${result.rows.length}`
+    );
 
-        await pool.query(
-          `UPDATE appointments
-           SET
-             reminder_sent_at = NOW(),
-             reminder_message_id = $2,
-             updated_at = NOW()
-           WHERE id = $1
-             AND reminder_sent_at IS NULL`,
-          [
-            appointment.id,
-            messageId
-          ]
+    // Se não encontrar, mostra os próximos agendamentos pendentes.
+    if (result.rows.length === 0) {
+      const pending = await pool.query(`
+        SELECT id, client, appointment_at,
+               appointment_at - NOW() AS tempo_restante
+        FROM appointments
+        WHERE reminder_sent_at IS NULL
+          AND appointment_at > NOW()
+        ORDER BY appointment_at ASC
+        LIMIT 5
+      `);
+
+      console.log(
+        "[LEMBRETES] Próximos agendamentos pendentes:",
+        pending.rows
+      );
+
+      return;
+    }
+
+    // Processa os lembretes encontrados.
+    for (const appointment of result.rows) {
+      try {
+        console.log(
+          `[LEMBRETES] Enviando para ${appointment.client} (${appointment.phone})`
         );
 
+        const messageId = await sendWhatsAppTemplate(appointment);
+
+        if (!messageId) {
+          throw new Error("A API não retornou o ID da mensagem.");
+        }
+
+        await pool.query(`
+          UPDATE appointments
+          SET reminder_sent_at = NOW(),
+              reminder_message_id = $1
+          WHERE id = $2
+        `, [messageId, appointment.id]);
+
         console.log(
-          `Lembrete enviado para ${appointment.client} (${appointment.id}).`
+          `[LEMBRETES] Enviado com sucesso. ID: ${messageId}`
         );
 
       } catch (error) {
         console.error(
-          `Falha no lembrete ${appointment.id}:`,
+          `[LEMBRETES] Erro no agendamento ${appointment.id}:`,
           error.message
         );
       }
     }
 
   } catch (error) {
-    console.error(
-      "Erro ao verificar lembretes:",
-      error.message
-    );
+    console.error("[LEMBRETES] Erro na verificação:", error);
 
   } finally {
     reminderJobRunning = false;
+    console.log("[LEMBRETES] Verificação finalizada.");
   }
 }
 
