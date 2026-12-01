@@ -91,6 +91,7 @@
       }
       html {
         -webkit-text-size-adjust: 100%;
+        touch-action: manipulation;
       }
       .wrap {
         max-width: 920px;
@@ -1190,6 +1191,13 @@
           <div class="divider"></div>
           <div class="svc-grid" id="svcGrid"></div>
         </div>
+        <div class="card">
+          <h2>Backup dos dados</h2>
+          <p class="hint">Os dados ficam salvos só neste aparelho. Exporte uma cópia de vez em quando para não perder a agenda.</p>
+          <button type="button" class="btn btn-ghost" id="backupExport">Exportar backup</button>
+          <button type="button" class="btn btn-ghost" id="backupImport" style="margin-left: 8px">Importar backup</button>
+          <input type="file" id="backupFile" accept="application/json,.json" style="display: none" />
+        </div>
       </section>
     </div>
     <div class="toast" id="toast"></div>
@@ -1205,10 +1213,26 @@
         const API_URL = "https://maria-vitoria-beauty.onrender.com";
 
         const toastEl = document.getElementById("toast");
-        function toast(msg) {
+        let toastTimer = null;
+        function toast(msg, ms) {
           toastEl.textContent = msg;
           toastEl.classList.add("show");
-          setTimeout(() => toastEl.classList.remove("show"), 2200);
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => toastEl.classList.remove("show"), ms || 2200);
+        }
+
+        // Envia ao servidor de lembretes e avisa na tela se não conseguir
+        function syncServidor(url, options) {
+          return fetch(url, options)
+            .then((r) => {
+              const delete404 = options && options.method === "DELETE" && r.status === 404;
+              if (!r.ok && !delete404) throw new Error("HTTP " + r.status);
+              return r;
+            })
+            .catch((err) => {
+              console.error("Não sincronizou com o servidor de lembretes:", err);
+              toast("Salvo no aparelho, mas o lembrete não foi sincronizado com o servidor.", 5000);
+            });
         }
 
         function uid() {
@@ -1268,6 +1292,7 @@
 
         tabButtons.forEach((btn) => {
           btn.addEventListener("click", () => {
+            if (editingApptId && btn.dataset.tab !== "marcar") exitApptEdit();
             tabButtons.forEach((b) => b.classList.remove("active"));
             btn.classList.add("active");
             Object.keys(tabSections).forEach((k) => (tabSections[k].style.display = "none"));
@@ -1478,6 +1503,33 @@ ${manut ? `<div class="meta" style="margin-top:4px;"><span>↻ Manutenção: ${e
           const r = document.querySelector('input[name="maint"]:checked');
           return r ? r.value : null;
         }
+        function toMinutes(hhmm) {
+          const [h, m] = String(hhmm || "0:0")
+            .split(":")
+            .map(Number);
+          return h * 60 + (m || 0);
+        }
+        function durationOf(serviceId) {
+          const sv = state.services.find((x) => x.id === serviceId);
+          return sv ? Number(sv.duration) || 30 : 30;
+        }
+        // devolve a marcação que bate com o horário pedido, se houver
+        function conflitoCom(date, time, serviceId, ignoreId) {
+          const ini = toMinutes(time);
+          const fim = ini + durationOf(serviceId);
+          return (
+            state.appointments.find((o) => {
+              if (o.id === ignoreId || o.date !== date) return false;
+              const oIni = toMinutes(o.time);
+              const oFim = oIni + durationOf(o.serviceId);
+              return ini < oFim && oIni < fim;
+            }) || null
+          );
+        }
+        function avisoConflito(c) {
+          return `Já existe uma marcação nesse horário: ${c.client} às ${c.time}.\n\nMarcar mesmo assim?`;
+        }
+
         function weekdayName(iso) {
           const [y, m, d] = iso.split("-").map(Number);
           const nome = new Date(y, m - 1, d).toLocaleDateString("pt-BR", { weekday: "long" });
@@ -1612,6 +1664,9 @@ ${manut ? `<div class="meta" style="margin-top:4px;"><span>↻ Manutenção: ${e
           if (hol && !confirm(`${formatDateBR(apptDateInput.value)} é ${holidayKind(hol)} (${hol.name}).\n\nMarcar a cliente mesmo assim?`))
             return;
 
+          const conflito = conflitoCom(apptDateInput.value, timeVal, apptServiceSelect.value, editingApptId);
+          if (conflito && !confirm(avisoConflito(conflito))) return;
+
           if (editingApptId) {
             const a = state.appointments.find((x) => x.id === editingApptId);
             if (a) {
@@ -1622,7 +1677,7 @@ ${manut ? `<div class="meta" style="margin-top:4px;"><span>↻ Manutenção: ${e
               a.date = apptDateInput.value;
               a.time = timeVal;
               await saveData();
-              fetch(API_URL + "/api/appointments", {
+              syncServidor(API_URL + "/api/appointments", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(a),
@@ -1657,6 +1712,8 @@ ${manut ? `<div class="meta" style="margin-top:4px;"><span>↻ Manutenção: ${e
               )
             )
               return;
+            const mConflito = conflitoCom(mDate, timeVal, maintSvc.id, null);
+            if (mConflito && !confirm("Manutenção em " + formatDateBR(mDate) + ". " + avisoConflito(mConflito))) return;
             maintAppt = {
               id: uid(),
               client: clientName,
@@ -1683,7 +1740,7 @@ ${manut ? `<div class="meta" style="margin-top:4px;"><span>↻ Manutenção: ${e
 
           // Envia para o backend cuidar do lembrete automático de WhatsApp (uma chamada por marcação)
           novas.forEach((a) => {
-            fetch(API_URL + "/api/appointments", {
+            syncServidor(API_URL + "/api/appointments", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify(a),
@@ -1809,7 +1866,7 @@ ${manut ? `<div class="meta" style="margin-top:4px;"><span>↻ Manutenção: ${e
             const holTitle = hol
               ? ` title="${escapeHtml(holidayKind(hol).charAt(0).toUpperCase() + holidayKind(hol).slice(1) + ": " + hol.name)}"`
               : "";
-            html += `<button type="button" class="${classes.join(" ")}" data-date="${iso}"${holTitle}><span class="cal-num">${d}</span>${holLabel}${chips}${more}${dots}</button>`;
+            html += `<button type="button" class="${classes.join(" ")}" data-date="${iso}"${holTitle} aria-label="${d} de ${MONTHS[viewMonth]}${hol ? ", " + escapeHtml(hol.name) : ""}${list.length ? ", " + list.length + (list.length === 1 ? " marcação" : " marcações") : ""}"><span class="cal-num">${d}</span>${holLabel}${chips}${more}${dots}</button>`;
           }
           calGrid.innerHTML = html;
         }
@@ -1892,11 +1949,12 @@ ${a.phone ? `<div class="phone">${escapeHtml(a.phone)}</div>` : ""}
           }
           const btn = e.target.closest("button.btn-danger-text");
           if (!btn) return;
+          if (!confirm("Excluir esta marcação?")) return;
           state.appointments = state.appointments.filter((a) => a.id !== btn.dataset.id);
           await saveData();
 
           // Propaga a exclusão para o backend, evitando confirmação de horário cancelado
-          fetch(API_URL + "/api/appointments/" + btn.dataset.id, { method: "DELETE" }).catch((err) =>
+          syncServidor(API_URL + "/api/appointments/" + btn.dataset.id, { method: "DELETE" }).catch((err) =>
             console.error("Não sincronizou exclusão:", err),
           );
 
@@ -1909,6 +1967,44 @@ ${a.phone ? `<div class="phone">${escapeHtml(a.phone)}</div>` : ""}
           d.textContent = str;
           return d.innerHTML;
         }
+
+        /* ---------- Backup ---------- */
+        document.getElementById("backupExport").addEventListener("click", () => {
+          const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = "maria-vitoria-backup-" + todayISO() + ".json";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+          toast("Backup exportado.");
+        });
+        const backupFile = document.getElementById("backupFile");
+        document.getElementById("backupImport").addEventListener("click", () => backupFile.click());
+        backupFile.addEventListener("change", () => {
+          const file = backupFile.files[0];
+          backupFile.value = "";
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = async () => {
+            try {
+              const data = JSON.parse(reader.result);
+              if (!Array.isArray(data.services) || !Array.isArray(data.appointments)) throw new Error("formato");
+              if (!confirm("Importar este backup vai substituir os dados atuais deste aparelho. Continuar?")) return;
+              state.services = data.services;
+              state.appointments = data.appointments;
+              await saveData();
+              renderServices();
+              populateServiceSelect();
+              renderAgenda();
+              toast("Backup importado.");
+            } catch (err) {
+              toast("Arquivo de backup inválido.");
+            }
+          };
+          reader.readAsText(file);
+        });
 
         /* ---------- Logo do salão ---------- */
         const LOGO_STORAGE_KEY = "mvb-logo";
