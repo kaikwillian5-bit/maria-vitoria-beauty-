@@ -546,6 +546,52 @@
         color: var(--ink-soft);
         margin-bottom: 4px;
       }
+      .svc-card .note {
+        margin-top: 8px;
+        font-size: 12.5px;
+        line-height: 1.4;
+        color: var(--ink-soft);
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      .appt-info .note {
+        margin-top: 4px;
+        font-size: 12.5px;
+        line-height: 1.35;
+        color: var(--accent-gold);
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      .client-results {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin-top: 8px;
+      }
+      .client-result {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        min-height: 44px;
+        padding: 8px 12px;
+        text-align: left;
+        border: 1.5px solid var(--line);
+        border-radius: 9px;
+        background: var(--field);
+        color: var(--ink);
+        font-family: "Josefin Sans", sans-serif;
+        font-size: 14.5px;
+        cursor: pointer;
+      }
+      .client-result:hover {
+        border-color: var(--primary);
+      }
+      .client-result small {
+        color: var(--ink-soft);
+        font-size: 12.5px;
+      }
       .btn-small {
         padding: 8px 16px;
         font-size: 13px;
@@ -1003,6 +1049,7 @@
           margin-left: auto;
         }
         #apptForm .btn,
+        #clientForm .btn,
         #svcForm .btn {
           width: 100%;
           margin-left: 0 !important;
@@ -1055,6 +1102,7 @@
             <button class="tab-btn active" data-tab="agenda">Agenda</button>
             <button class="tab-btn" data-tab="marcar">Nova marcação</button>
             <button class="tab-btn" data-tab="servicos">Serviços</button>
+            <button class="tab-btn" data-tab="clientes">Clientes</button>
           </nav>
           <button
             type="button"
@@ -1129,6 +1177,12 @@
           <h2>Nova marcação</h2>
           <p class="hint">Preencha os dados da cliente e do serviço.</p>
           <form id="apptForm">
+            <div class="field" style="margin-bottom: 14px">
+              <label>Buscar cliente cadastrada</label>
+              <input type="search" id="clientSearch" placeholder="Digite o nome ou o telefone" autocomplete="off" />
+              <div class="client-results" id="clientResults"></div>
+              <p class="maint-preview" id="clientNoteInfo"></p>
+            </div>
             <div class="grid">
               <div class="field">
                 <label>Nome da cliente</label>
@@ -1193,6 +1247,43 @@
         </div>
       </section>
 
+      <!-- CLIENTES -->
+      <section id="tab-clientes" style="display: none">
+        <div class="card">
+          <h2>Clientes</h2>
+          <p class="hint">Cadastre as clientes para preencher nome e telefone rapidamente na hora de marcar.</p>
+          <form id="clientForm">
+            <div class="grid">
+              <div class="field">
+                <label>Nome da cliente</label>
+                <input type="text" id="clientName" required />
+              </div>
+              <div class="field">
+                <label>Telefone (WhatsApp)</label>
+                <input type="tel" id="clientPhone" placeholder="(00) 00000-0000" required />
+              </div>
+            </div>
+            <div class="field" style="margin-top: 14px">
+              <label>Observações / especificações do serviço</label>
+              <textarea id="clientNotes" placeholder="Ex: prefere fio a fio, curvatura C, tamanho 12mm"></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary" style="margin-top: 16px" id="clientSubmitBtn">Adicionar cliente</button>
+            <button type="button" class="btn btn-ghost" style="margin-top: 16px; margin-left: 8px; display: none" id="clientCancelEdit">
+              Cancelar edição
+            </button>
+          </form>
+          <div class="divider"></div>
+          <div class="field">
+            <label>Buscar</label>
+            <input type="search" id="clientFilter" placeholder="Nome ou telefone" autocomplete="off" />
+          </div>
+          <button type="button" class="btn btn-ghost btn-small" style="margin-top: 10px" id="clientImportBtn">
+            Importar clientes das marcações
+          </button>
+          <div class="svc-grid" id="clientGrid"></div>
+        </div>
+      </section>
+
       <!-- SERVIÇOS -->
       <section id="tab-servicos" style="display: none">
         <div class="card">
@@ -1253,7 +1344,7 @@
 
     <script>
       (function () {
-        const state = { services: [], appointments: [] };
+        const state = { services: [], appointments: [], clients: [], clientsSeeded: false };
         let editingServiceId = null;
         let editingApptId = null;
 
@@ -1321,6 +1412,8 @@
               const parsed = JSON.parse(raw);
               state.services = parsed.services || [];
               state.appointments = parsed.appointments || [];
+              state.clients = parsed.clients || [];
+              state.clientsSeeded = !!parsed.clientsSeeded;
             }
           } catch (e) {
             // sem dados salvos ainda, ou navegador bloqueando armazenamento local
@@ -1341,6 +1434,7 @@
           agenda: document.getElementById("tab-agenda"),
           marcar: document.getElementById("tab-marcar"),
           servicos: document.getElementById("tab-servicos"),
+          clientes: document.getElementById("tab-clientes"),
         };
 
         tabButtons.forEach((btn) => {
@@ -1352,6 +1446,7 @@
             tabSections[btn.dataset.tab].style.display = "block";
             if (btn.dataset.tab === "agenda") renderAgenda();
             if (btn.dataset.tab === "marcar") populateServiceSelect();
+            if (btn.dataset.tab === "clientes") renderClients();
           });
         });
 
@@ -1572,6 +1667,182 @@ ${(s.addons || []).map((ad) => `<div class="meta" style="margin-top:4px;"><span>
           populateServiceSelect();
         });
 
+        /* ---------- Clientes ---------- */
+        let editingClientId = null;
+        const clientForm = document.getElementById("clientForm");
+        const clientGrid = document.getElementById("clientGrid");
+        const clientFilter = document.getElementById("clientFilter");
+        const clientSubmitBtn = document.getElementById("clientSubmitBtn");
+        const clientCancelEdit = document.getElementById("clientCancelEdit");
+        const clientSearch = document.getElementById("clientSearch");
+        const clientResults = document.getElementById("clientResults");
+
+        function normTxt(t) {
+          return String(t || "")
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .toLowerCase()
+            .trim();
+        }
+        function onlyDigits(t) {
+          return String(t || "").replace(/\D/g, "");
+        }
+        // mesma pessoa: telefone igual (ignorando DDI/máscara) ou, sem telefone, mesmo nome
+        function sameClient(c, name, phone) {
+          const a = onlyDigits(c.phone).slice(-9);
+          const b = onlyDigits(phone).slice(-9);
+          if (a.length >= 8 && b.length >= 8) return a === b;
+          return normTxt(c.name) === normTxt(name);
+        }
+        function ensureClient(name, phone) {
+          if (!name || state.clients.some((c) => sameClient(c, name, phone))) return false;
+          state.clients.push({ id: uid(), name, phone: phone || "", notes: "" });
+          return true;
+        }
+        function importClientsFromAppts() {
+          let n = 0;
+          state.appointments.forEach((a) => {
+            if (ensureClient((a.client || "").trim(), (a.phone || "").trim())) n++;
+          });
+          return n;
+        }
+        function sortedClients() {
+          return [...state.clients].sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+        }
+
+        function renderClients() {
+          const q = normTxt(clientFilter.value);
+          const qd = onlyDigits(clientFilter.value);
+          const list = sortedClients().filter(
+            (c) =>
+              !q || normTxt(c.name).includes(q) || normTxt(c.notes).includes(q) || (qd.length >= 3 && onlyDigits(c.phone).includes(qd)),
+          );
+          if (list.length === 0) {
+            clientGrid.innerHTML = `<div class="empty" style="grid-column:1/-1;"><p>${
+              state.clients.length ? "Nenhuma cliente encontrada." : "Nenhuma cliente cadastrada ainda."
+            }</p></div>`;
+            return;
+          }
+          clientGrid.innerHTML = list
+            .map((c) => {
+              const n = state.appointments.filter((a) => sameClient(c, a.client, a.phone)).length;
+              return `<div class="svc-card">
+<div class="name">${escapeHtml(c.name)}</div>
+<div class="meta"><span>${escapeHtml(c.phone || "sem telefone")}</span></div>
+<div class="meta" style="margin-top:4px;"><span>${n} ${n === 1 ? "marcação" : "marcações"}</span></div>
+${c.notes ? `<div class="note">${escapeHtml(c.notes)}</div>` : ""}
+<div class="svc-actions">
+<button data-action="edit" data-id="${c.id}">Editar</button>
+<button data-action="delete" data-id="${c.id}">Excluir</button>
+</div>
+</div>`;
+            })
+            .join("");
+        }
+        clientFilter.addEventListener("input", renderClients);
+
+        clientGrid.addEventListener("click", async (e) => {
+          const btn = e.target.closest("button[data-action]");
+          if (!btn) return;
+          const c = state.clients.find((x) => x.id === btn.dataset.id);
+          if (!c) return;
+          if (btn.dataset.action === "edit") {
+            document.getElementById("clientName").value = c.name;
+            document.getElementById("clientPhone").value = c.phone || "";
+            document.getElementById("clientNotes").value = c.notes || "";
+            editingClientId = c.id;
+            clientSubmitBtn.textContent = "Salvar alterações";
+            clientCancelEdit.style.display = "inline-flex";
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          } else {
+            if (!confirm("Excluir " + c.name + " da lista de clientes?\n\nAs marcações dela continuam na agenda.")) return;
+            state.clients = state.clients.filter((x) => x.id !== c.id);
+            if (editingClientId === c.id) resetClientForm();
+            await saveData();
+            renderClients();
+            renderClientResults();
+            toast("Cliente removida.");
+          }
+        });
+
+        function resetClientForm() {
+          editingClientId = null;
+          clientForm.reset();
+          clientSubmitBtn.textContent = "Adicionar cliente";
+          clientCancelEdit.style.display = "none";
+        }
+        clientCancelEdit.addEventListener("click", resetClientForm);
+
+        clientForm.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const name = document.getElementById("clientName").value.trim();
+          const phone = document.getElementById("clientPhone").value.trim();
+          const notes = document.getElementById("clientNotes").value.trim();
+          if (!name || !phone) return;
+          const dup = state.clients.find((c) => c.id !== editingClientId && sameClient(c, name, phone));
+          if (dup) {
+            toast("Já existe uma cliente com esse telefone: " + dup.name + ".", 3500);
+            return;
+          }
+          if (editingClientId) {
+            const c = state.clients.find((x) => x.id === editingClientId);
+            if (c) {
+              c.name = name;
+              c.phone = phone;
+              c.notes = notes;
+            }
+            toast("Cliente atualizada.");
+          } else {
+            state.clients.push({ id: uid(), name, phone, notes });
+            toast("Cliente adicionada.");
+          }
+          resetClientForm();
+          await saveData();
+          renderClients();
+          renderClientResults();
+        });
+
+        document.getElementById("clientImportBtn").addEventListener("click", async () => {
+          const n = importClientsFromAppts();
+          await saveData();
+          renderClients();
+          toast(n ? n + (n === 1 ? " cliente importada." : " clientes importadas.") : "Nenhuma cliente nova nas marcações.");
+        });
+
+        // busca dentro da tela de marcação
+        function renderClientResults() {
+          document.getElementById("clientNoteInfo").textContent = "";
+          const q = normTxt(clientSearch.value);
+          const qd = onlyDigits(clientSearch.value);
+          if (!q) {
+            clientResults.innerHTML = "";
+            return;
+          }
+          const found = sortedClients()
+            .filter((c) => normTxt(c.name).includes(q) || (qd.length >= 3 && onlyDigits(c.phone).includes(qd)))
+            .slice(0, 6);
+          clientResults.innerHTML = found.length
+            ? found
+                .map(
+                  (c) =>
+                    `<button type="button" class="client-result" data-id="${c.id}"><span>${escapeHtml(c.name)}</span><small>${escapeHtml(c.phone || "")}</small></button>`,
+                )
+                .join("")
+            : '<p class="maint-preview">Nenhuma cliente encontrada. Preencha o nome e o telefone abaixo.</p>';
+        }
+        clientSearch.addEventListener("input", renderClientResults);
+        clientResults.addEventListener("click", (e) => {
+          const b = e.target.closest("button[data-id]");
+          if (!b) return;
+          const c = state.clients.find((x) => x.id === b.dataset.id);
+          if (!c) return;
+          document.getElementById("apptClient").value = c.name;
+          document.getElementById("apptPhone").value = c.phone || "";
+          clientSearch.value = "";
+          renderClientResults();
+          document.getElementById("clientNoteInfo").textContent = c.notes ? "Observação: " + c.notes : "";
+        });
+
         /* ---------- Nova marcação ---------- */
         const apptForm = document.getElementById("apptForm");
         const apptServiceSelect = document.getElementById("apptService");
@@ -1682,6 +1953,7 @@ ${(s.addons || []).map((ad) => `<div class="meta" style="margin-top:4px;"><span>
         });
 
         function populateServiceSelect() {
+          renderClientResults();
           apptServiceSelect.innerHTML = "";
           if (state.services.length === 0) {
             apptServiceSelect.innerHTML = '<option value="">Cadastre um serviço primeiro</option>';
@@ -1899,6 +2171,7 @@ ${(s.addons || []).map((ad) => `<div class="meta" style="margin-top:4px;"><span>
               a.total = sel.total;
               a.date = apptDateInput.value;
               a.time = timeVal;
+              ensureClient(clientName, clientPhone);
               await saveData();
               syncServidor(API_URL + "/api/appointments", {
                 method: "POST",
@@ -1962,6 +2235,7 @@ ${(s.addons || []).map((ad) => `<div class="meta" style="margin-top:4px;"><span>
           };
           const novas = maintAppt ? [appt, maintAppt] : [appt];
           novas.forEach((a) => state.appointments.push(a));
+          ensureClient(clientName, clientPhone);
           await saveData();
 
           // Envia para o backend cuidar do lembrete automático de WhatsApp (uma chamada por marcação)
@@ -2130,6 +2404,7 @@ ${(s.addons || []).map((ad) => `<div class="meta" style="margin-top:4px;"><span>
           agendaList.innerHTML = "";
           dayAppts.forEach((a) => {
             const svc = state.services.find((s) => s.id === a.serviceId);
+            const cli = state.clients.find((c) => sameClient(c, a.client, a.phone));
             const multi = (a.extraServiceIds || []).length > 0 || (a.addons || []).length > 0;
             const item = document.createElement("div");
             item.className = "appt-item";
@@ -2139,6 +2414,7 @@ ${(s.addons || []).map((ad) => `<div class="meta" style="margin-top:4px;"><span>
 <div class="client">${escapeHtml(a.client)}</div>
 ${a.phone ? `<div class="phone">${escapeHtml(a.phone)}</div>` : ""}
 <div class="service">${multi || !svc ? (a.service ? escapeHtml(a.service) : "(serviço removido)") : escapeHtml(svc.name)}${svc ? " · " + fmtDuration(apptDuration(a)) : ""}</div>
+${cli && cli.notes ? `<div class="note">${escapeHtml(cli.notes)}</div>` : ""}
 </div>
 <div class="appt-side">
 <div class="appt-price">${a.total != null ? fmtMoney(a.total) : svc ? fmtMoney(svc.price) : ""}</div>
@@ -2224,6 +2500,7 @@ ${a.phone ? `<div class="phone">${escapeHtml(a.phone)}</div>` : ""}
               if (!confirm("Importar este backup vai substituir os dados atuais deste aparelho. Continuar?")) return;
               state.services = data.services;
               state.appointments = data.appointments;
+              if (Array.isArray(data.clients)) state.clients = data.clients;
               await saveData();
               renderServices();
               populateServiceSelect();
@@ -2331,7 +2608,13 @@ ${a.phone ? `<div class="phone">${escapeHtml(a.phone)}</div>` : ""}
             ];
             await saveData();
           }
+          if (!state.clientsSeeded) {
+            importClientsFromAppts();
+            state.clientsSeeded = true;
+            await saveData();
+          }
           renderServices();
+          renderClients();
           populateServiceSelect();
           renderAgenda();
         })();
