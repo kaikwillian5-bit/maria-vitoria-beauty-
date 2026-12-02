@@ -592,6 +592,152 @@
         color: var(--ink-soft);
         font-size: 12.5px;
       }
+      .svc-card.low {
+        background: var(--holiday-soft);
+        border-color: var(--holiday-line);
+      }
+      .stock-badges {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 2px 0 6px;
+      }
+      .stock-badge {
+        display: inline-block;
+        padding: 2px 10px;
+        border-radius: 999px;
+        font-size: 11.5px;
+        font-weight: 600;
+        background: var(--holiday-bg);
+        color: var(--holiday-ink);
+        border: 1px solid var(--holiday-line);
+      }
+      .stock-qty {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-top: 10px;
+      }
+      .stock-num {
+        flex: 1;
+        text-align: center;
+        font-weight: 600;
+        font-size: 18px;
+        color: var(--primary-dark);
+      }
+      .back-home {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin-right: auto;
+        min-height: 44px;
+        padding: 0 18px;
+        border: 1.5px solid var(--line);
+        border-radius: 999px;
+        background: var(--surface);
+        color: var(--primary-dark);
+        font-family: "Josefin Sans", sans-serif;
+        font-size: 14px;
+        font-weight: 500;
+        cursor: pointer;
+        box-shadow: var(--shadow);
+      }
+      .back-home[hidden] {
+        display: none;
+      }
+      .back-home:hover {
+        border-color: var(--primary);
+      }
+      .header-right {
+        justify-content: flex-end;
+      }
+      .home-hello {
+        margin: 0 0 4px;
+        font-weight: 600;
+        font-size: 24px;
+        letter-spacing: -0.2px;
+        color: var(--primary-dark);
+      }
+      .home-date {
+        margin: 0 0 20px;
+        font-size: 13px;
+        color: var(--ink-soft);
+        text-transform: capitalize;
+      }
+      .tiles {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 14px;
+      }
+      @media (min-width: 720px) {
+        .tiles {
+          grid-template-columns: repeat(3, 1fr);
+        }
+      }
+      .tile {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+        min-height: 136px;
+        padding: 18px;
+        text-align: left;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--surface);
+        color: var(--ink);
+        box-shadow: var(--shadow);
+        cursor: pointer;
+        font-family: "Josefin Sans", sans-serif;
+        transition:
+          transform 0.2s ease,
+          border-color 0.2s ease;
+      }
+      .tile:hover {
+        border-color: var(--primary);
+        transform: translateY(-2px);
+      }
+      .tile .ico {
+        width: 46px;
+        height: 46px;
+        border-radius: 14px;
+        background: var(--blush);
+        color: var(--primary-dark);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .tile .t {
+        font-weight: 600;
+        font-size: 17px;
+        color: var(--primary-dark);
+      }
+      .tile .s {
+        margin-top: 2px;
+        font-size: 12.5px;
+        color: var(--ink-soft);
+      }
+      .tile.primary {
+        background: var(--primary);
+        border-color: var(--primary);
+      }
+      .tile.primary .ico {
+        background: rgba(255, 255, 255, 0.18);
+        background: color-mix(in srgb, var(--on-primary) 16%, transparent);
+        color: var(--on-primary);
+      }
+      .tile.primary .t,
+      .tile.primary .s {
+        color: var(--on-primary);
+      }
+      .tile.primary .s {
+        opacity: 0.85;
+      }
+      @media (hover: none) {
+        .tile:hover {
+          transform: none;
+        }
+      }
       .btn-small {
         padding: 8px 16px;
         font-size: 13px;
@@ -1050,6 +1196,7 @@
         }
         #apptForm .btn,
         #clientForm .btn,
+        #stockForm .btn,
         #svcForm .btn {
           width: 100%;
           margin-left: 0 !important;
@@ -1098,11 +1245,15 @@
           </div>
         </div>
         <div class="header-right">
-          <nav>
-            <button class="tab-btn active" data-tab="agenda">Agenda</button>
+          <button type="button" class="back-home" id="backHome" hidden>‹ Início</button>
+          <nav style="display: none">
+            <button class="tab-btn active" data-tab="inicio">Início</button>
+            <button class="tab-btn" data-tab="agenda">Agenda</button>
             <button class="tab-btn" data-tab="marcar">Nova marcação</button>
             <button class="tab-btn" data-tab="servicos">Serviços</button>
             <button class="tab-btn" data-tab="clientes">Clientes</button>
+            <button class="tab-btn" data-tab="estoque">Estoque</button>
+            <button class="tab-btn" data-tab="backup">Backup</button>
           </nav>
           <button
             type="button"
@@ -1145,7 +1296,120 @@
       </header>
 
       <!-- AGENDA -->
-      <section id="tab-agenda">
+      <section id="tab-inicio">
+        <h2 class="home-hello">Olá! O que vamos fazer?</h2>
+        <p class="home-date" id="homeDate"></p>
+        <div class="tiles" id="homeTiles">
+          <button type="button" class="tile" data-go="agenda">
+            <span class="ico"
+              ><svg
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <rect x="3" y="5" width="18" height="16" rx="2" />
+                <path d="M16 3v4M8 3v4M3 10h18" /></svg
+            ></span>
+            <span><span class="t">Agenda</span><span class="s" id="tileAgenda" style="display: block"></span></span>
+          </button>
+          <button type="button" class="tile primary" data-go="marcar">
+            <span class="ico"
+              ><svg
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 8v8M8 12h8" /></svg
+            ></span>
+            <span><span class="t">Nova marcação</span><span class="s" style="display: block">Marcar uma cliente</span></span>
+          </button>
+          <button type="button" class="tile" data-go="clientes">
+            <span class="ico"
+              ><svg
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="9" cy="8" r="3.5" />
+                <path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c2 .7 3.2 2.5 3.5 5.2" /></svg
+            ></span>
+            <span><span class="t">Clientes</span><span class="s" id="tileClientes" style="display: block"></span></span>
+          </button>
+          <button type="button" class="tile" data-go="servicos">
+            <span class="ico"
+              ><svg
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01" /></svg
+            ></span>
+            <span><span class="t">Serviços</span><span class="s" id="tileServicos" style="display: block"></span></span>
+          </button>
+          <button type="button" class="tile" data-go="estoque">
+            <span class="ico"
+              ><svg
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M21 8l-9-5-9 5v8l9 5 9-5V8z" />
+                <path d="M3 8l9 5 9-5M12 13v8" /></svg
+            ></span>
+            <span><span class="t">Estoque</span><span class="s" id="tileEstoque" style="display: block"></span></span>
+          </button>
+          <button type="button" class="tile" data-go="backup">
+            <span class="ico"
+              ><svg
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M12 3v12M7 10l5 5 5-5M4 20h16" /></svg
+            ></span>
+            <span><span class="t">Backup</span><span class="s" style="display: block">Salvar cópia dos dados</span></span>
+          </button>
+        </div>
+      </section>
+
+      <section id="tab-agenda" style="display: none">
         <div class="card">
           <h2>Calendário de marcações</h2>
           <p class="hint">Toque em um dia para ver os detalhes dos atendimentos.</p>
@@ -1284,6 +1548,78 @@
         </div>
       </section>
 
+      <!-- BACKUP -->
+      <section id="tab-backup" style="display: none">
+        <div class="card">
+          <h2>Backup dos dados</h2>
+          <p class="hint">Os dados ficam salvos só neste aparelho. Exporte uma cópia de vez em quando para não perder a agenda.</p>
+          <button type="button" class="btn btn-ghost" id="backupExport">Exportar backup</button>
+          <button type="button" class="btn btn-ghost" id="backupImport" style="margin-left: 8px">Importar backup</button>
+          <input type="file" id="backupFile" accept="application/json,.json" style="display: none" />
+        </div>
+      </section>
+
+      <!-- ESTOQUE -->
+      <section id="tab-estoque" style="display: none">
+        <div class="card">
+          <h2>Estoque</h2>
+          <p class="hint">Controle os produtos do salão. Use + e − no cartão para dar baixa rápido.</p>
+          <div class="holiday-note" id="stockSummary" style="display: none"></div>
+          <form id="stockForm">
+            <div class="grid">
+              <div class="field">
+                <label>Produto</label>
+                <input type="text" id="stockName" required placeholder="Ex: Cola para cílios" />
+              </div>
+              <div class="field">
+                <label>Quantidade</label>
+                <input type="number" id="stockQty" required min="0" step="0.01" placeholder="0" />
+              </div>
+              <div class="field">
+                <label>Unidade</label>
+                <select id="stockUnit">
+                  <option value="un">un</option>
+                  <option value="frasco">frasco</option>
+                  <option value="caixa">caixa</option>
+                  <option value="pacote">pacote</option>
+                  <option value="ml">ml</option>
+                  <option value="g">g</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Estoque mínimo</label>
+                <input type="number" id="stockMin" min="0" step="0.01" placeholder="Avisar quando chegar em..." />
+              </div>
+              <div class="field">
+                <label>Validade (opcional)</label>
+                <input type="date" id="stockExpiry" />
+              </div>
+            </div>
+            <div class="field" style="margin-top: 14px">
+              <label>Observação (opcional)</label>
+              <textarea id="stockNotes" placeholder="Ex: marca, fornecedor, onde comprar"></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary" style="margin-top: 16px" id="stockSubmitBtn">Adicionar produto</button>
+            <button type="button" class="btn btn-ghost" style="margin-top: 16px; margin-left: 8px; display: none" id="stockCancelEdit">
+              Cancelar edição
+            </button>
+          </form>
+          <div class="divider"></div>
+          <div class="field">
+            <label>Buscar</label>
+            <input type="search" id="stockFilter" placeholder="Nome do produto" autocomplete="off" />
+          </div>
+          <div class="chips" style="margin-top: 10px">
+            <label class="chip"><input type="checkbox" id="stockLowOnly" /><span>Só os que estão acabando</span></label>
+          </div>
+          <div style="margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap">
+            <button type="button" class="btn btn-ghost btn-small" id="stockCopyBtn">Copiar lista de compras</button>
+            <button type="button" class="btn btn-ghost btn-small" id="stockWaBtn">Enviar no WhatsApp</button>
+          </div>
+          <div class="svc-grid" id="stockGrid"></div>
+        </div>
+      </section>
+
       <!-- SERVIÇOS -->
       <section id="tab-servicos" style="display: none">
         <div class="card">
@@ -1331,20 +1667,13 @@
           <div class="divider"></div>
           <div class="svc-grid" id="svcGrid"></div>
         </div>
-        <div class="card">
-          <h2>Backup dos dados</h2>
-          <p class="hint">Os dados ficam salvos só neste aparelho. Exporte uma cópia de vez em quando para não perder a agenda.</p>
-          <button type="button" class="btn btn-ghost" id="backupExport">Exportar backup</button>
-          <button type="button" class="btn btn-ghost" id="backupImport" style="margin-left: 8px">Importar backup</button>
-          <input type="file" id="backupFile" accept="application/json,.json" style="display: none" />
-        </div>
       </section>
     </div>
     <div class="toast" id="toast"></div>
 
     <script>
       (function () {
-        const state = { services: [], appointments: [], clients: [], clientsSeeded: false };
+        const state = { services: [], appointments: [], clients: [], clientsSeeded: false, stock: [] };
         let editingServiceId = null;
         let editingApptId = null;
 
@@ -1414,6 +1743,7 @@
               state.appointments = parsed.appointments || [];
               state.clients = parsed.clients || [];
               state.clientsSeeded = !!parsed.clientsSeeded;
+              state.stock = parsed.stock || [];
             }
           } catch (e) {
             // sem dados salvos ainda, ou navegador bloqueando armazenamento local
@@ -1435,6 +1765,9 @@
           marcar: document.getElementById("tab-marcar"),
           servicos: document.getElementById("tab-servicos"),
           clientes: document.getElementById("tab-clientes"),
+          estoque: document.getElementById("tab-estoque"),
+          inicio: document.getElementById("tab-inicio"),
+          backup: document.getElementById("tab-backup"),
         };
 
         tabButtons.forEach((btn) => {
@@ -1445,8 +1778,12 @@
             Object.keys(tabSections).forEach((k) => (tabSections[k].style.display = "none"));
             tabSections[btn.dataset.tab].style.display = "block";
             if (btn.dataset.tab === "agenda") renderAgenda();
+            if (btn.dataset.tab === "inicio") renderHome();
+            backHome.hidden = btn.dataset.tab === "inicio";
+            window.scrollTo({ top: 0 });
             if (btn.dataset.tab === "marcar") populateServiceSelect();
             if (btn.dataset.tab === "clientes") renderClients();
+            if (btn.dataset.tab === "estoque") renderStock();
           });
         });
 
@@ -1841,6 +2178,237 @@ ${c.notes ? `<div class="note">${escapeHtml(c.notes)}</div>` : ""}
           clientSearch.value = "";
           renderClientResults();
           document.getElementById("clientNoteInfo").textContent = c.notes ? "Observação: " + c.notes : "";
+        });
+
+        /* ---------- Início (blocos) ---------- */
+        const backHome = document.getElementById("backHome");
+        backHome.addEventListener("click", () => document.querySelector('[data-tab="inicio"]').click());
+        document.getElementById("homeTiles").addEventListener("click", (e) => {
+          const b = e.target.closest("[data-go]");
+          if (b) document.querySelector('[data-tab="' + b.dataset.go + '"]').click();
+        });
+        function renderHome() {
+          const plural = (n, um, varios) => n + " " + (n === 1 ? um : varios);
+          const hoje = todayISO();
+          const nHoje = state.appointments.filter((a) => a.date === hoje).length;
+          document.getElementById("homeDate").textContent = new Date().toLocaleDateString("pt-BR", {
+            weekday: "long",
+            day: "numeric",
+            month: "long",
+          });
+          document.getElementById("tileAgenda").textContent = nHoje
+            ? "Hoje: " + plural(nHoje, "marcação", "marcações")
+            : "Nenhuma marcação hoje";
+          document.getElementById("tileClientes").textContent = state.clients.length
+            ? plural(state.clients.length, "cadastrada", "cadastradas")
+            : "Nenhuma ainda";
+          document.getElementById("tileServicos").textContent = plural(state.services.length, "serviço", "serviços");
+          const baixo = state.stock.filter(needsRestock).length;
+          document.getElementById("tileEstoque").textContent = baixo
+            ? baixo + " acabando"
+            : state.stock.length
+              ? "Tudo em dia"
+              : "Nenhum produto";
+        }
+
+        /* ---------- Estoque ---------- */
+        let editingStockId = null;
+        const stockForm = document.getElementById("stockForm");
+        const stockGrid = document.getElementById("stockGrid");
+        const stockFilter = document.getElementById("stockFilter");
+        const stockLowOnly = document.getElementById("stockLowOnly");
+        const stockSummary = document.getElementById("stockSummary");
+        const stockSubmitBtn = document.getElementById("stockSubmitBtn");
+        const stockCancelEdit = document.getElementById("stockCancelEdit");
+
+        function fmtQty(n) {
+          return String(Math.round(Number(n) * 100) / 100).replace(".", ",");
+        }
+        function daysUntil(iso) {
+          if (!iso) return null;
+          const [y, m, d] = iso.split("-").map(Number);
+          const [ty, tm, td] = todayISO().split("-").map(Number);
+          return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(ty, tm - 1, td)) / 86400000);
+        }
+        // situação do item: zerado, acabando, vencido ou perto de vencer
+        function stockInfo(it) {
+          const qty = Number(it.qty) || 0;
+          const min = Number(it.min) || 0;
+          const dias = daysUntil(it.expiry);
+          return {
+            out: qty <= 0,
+            low: qty > 0 && min > 0 && qty <= min,
+            expired: dias !== null && dias < 0,
+            soon: dias !== null && dias >= 0 && dias <= 30,
+            dias,
+          };
+        }
+        function needsRestock(it) {
+          const i = stockInfo(it);
+          return i.out || i.low;
+        }
+
+        function renderStock() {
+          const items = state.stock;
+          const lowCount = items.filter(needsRestock).length;
+          const expCount = items.filter((it) => {
+            const i = stockInfo(it);
+            return i.expired || i.soon;
+          }).length;
+          const partes = [];
+          if (lowCount) partes.push(lowCount + (lowCount === 1 ? " produto acabando" : " produtos acabando"));
+          if (expCount) partes.push(expCount + (expCount === 1 ? " vencido ou perto de vencer" : " vencidos ou perto de vencer"));
+          stockSummary.style.display = partes.length ? "block" : "none";
+          stockSummary.textContent = partes.join(" · ");
+
+          const q = normTxt(stockFilter.value);
+          const list = items
+            .filter((it) => (!q || normTxt(it.name).includes(q)) && (!stockLowOnly.checked || needsRestock(it)))
+            .sort((a, b) => {
+              const d = Number(needsRestock(b)) - Number(needsRestock(a));
+              return d || a.name.localeCompare(b.name, "pt-BR");
+            });
+          if (list.length === 0) {
+            stockGrid.innerHTML = `<div class="empty" style="grid-column:1/-1;"><p>${
+              items.length ? "Nenhum produto encontrado." : "Nenhum produto cadastrado ainda."
+            }</p></div>`;
+            return;
+          }
+          stockGrid.innerHTML = list
+            .map((it) => {
+              const i = stockInfo(it);
+              const badges = [];
+              if (i.out) badges.push("Zerado");
+              else if (i.low) badges.push("Acabando");
+              if (i.expired) badges.push("Vencido");
+              else if (i.soon) badges.push(i.dias === 0 ? "Vence hoje" : "Vence em " + i.dias + (i.dias === 1 ? " dia" : " dias"));
+              return `<div class="svc-card${i.out || i.low || i.expired ? " low" : ""}">
+<div class="name">${escapeHtml(it.name)}</div>
+${badges.length ? `<div class="stock-badges">${badges.map((b) => `<span class="stock-badge">${b}</span>`).join("")}</div>` : ""}
+<div class="stock-qty">
+<button type="button" class="icon-btn" data-action="dec" data-id="${it.id}" aria-label="Diminuir">−</button>
+<span class="stock-num">${fmtQty(it.qty)} ${escapeHtml(it.unit || "")}</span>
+<button type="button" class="icon-btn" data-action="inc" data-id="${it.id}" aria-label="Aumentar">+</button>
+</div>
+${Number(it.min) > 0 ? `<div class="meta" style="margin-top:8px;"><span>Mínimo: ${fmtQty(it.min)} ${escapeHtml(it.unit || "")}</span></div>` : ""}
+${it.expiry ? `<div class="meta" style="margin-top:4px;"><span>Validade: ${formatDateBR(it.expiry)}</span></div>` : ""}
+${it.notes ? `<div class="note">${escapeHtml(it.notes)}</div>` : ""}
+<div class="svc-actions">
+<button data-action="edit" data-id="${it.id}">Editar</button>
+<button data-action="delete" data-id="${it.id}">Excluir</button>
+</div>
+</div>`;
+            })
+            .join("");
+        }
+        stockFilter.addEventListener("input", renderStock);
+        stockLowOnly.addEventListener("change", renderStock);
+
+        function resetStockForm() {
+          editingStockId = null;
+          stockForm.reset();
+          stockSubmitBtn.textContent = "Adicionar produto";
+          stockCancelEdit.style.display = "none";
+        }
+        stockCancelEdit.addEventListener("click", resetStockForm);
+
+        stockGrid.addEventListener("click", async (e) => {
+          const btn = e.target.closest("button[data-action]");
+          if (!btn) return;
+          const it = state.stock.find((x) => x.id === btn.dataset.id);
+          if (!it) return;
+          const act = btn.dataset.action;
+          if (act === "inc" || act === "dec") {
+            it.qty = Math.max(0, Math.round((Number(it.qty) + (act === "inc" ? 1 : -1)) * 100) / 100);
+            await saveData();
+            renderStock();
+          } else if (act === "edit") {
+            document.getElementById("stockName").value = it.name;
+            document.getElementById("stockQty").value = it.qty;
+            document.getElementById("stockUnit").value = it.unit || "un";
+            document.getElementById("stockMin").value = it.min || "";
+            document.getElementById("stockExpiry").value = it.expiry || "";
+            document.getElementById("stockNotes").value = it.notes || "";
+            editingStockId = it.id;
+            stockSubmitBtn.textContent = "Salvar alterações";
+            stockCancelEdit.style.display = "inline-flex";
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          } else if (act === "delete") {
+            if (!confirm("Excluir " + it.name + " do estoque?")) return;
+            state.stock = state.stock.filter((x) => x.id !== it.id);
+            if (editingStockId === it.id) resetStockForm();
+            await saveData();
+            renderStock();
+            toast("Produto removido.");
+          }
+        });
+
+        stockForm.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const name = document.getElementById("stockName").value.trim();
+          const qty = parseFloat(document.getElementById("stockQty").value);
+          if (!name || isNaN(qty) || qty < 0) return;
+          const dup = state.stock.find((x) => x.id !== editingStockId && normTxt(x.name) === normTxt(name));
+          if (dup) {
+            toast("Já existe um produto com esse nome.", 3500);
+            return;
+          }
+          const data = {
+            name,
+            qty,
+            unit: document.getElementById("stockUnit").value,
+            min: parseFloat(document.getElementById("stockMin").value) || 0,
+            expiry: document.getElementById("stockExpiry").value || "",
+            notes: document.getElementById("stockNotes").value.trim(),
+          };
+          if (editingStockId) {
+            Object.assign(
+              state.stock.find((x) => x.id === editingStockId),
+              data,
+            );
+            toast("Produto atualizado.");
+          } else {
+            state.stock.push({ id: uid(), ...data });
+            toast("Produto adicionado.");
+          }
+          resetStockForm();
+          await saveData();
+          renderStock();
+        });
+
+        function shoppingText() {
+          const itens = state.stock.filter(needsRestock).sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+          if (!itens.length) return "";
+          return (
+            "Lista de compras:\n" +
+            itens
+              .map((it) => "• " + it.name + " — resta " + fmtQty(it.qty) + " " + (it.unit || "") + " (mínimo " + fmtQty(it.min) + ")")
+              .join("\n")
+          );
+        }
+        document.getElementById("stockCopyBtn").addEventListener("click", async () => {
+          const txt = shoppingText();
+          if (!txt) return toast("Nenhum produto abaixo do mínimo.");
+          try {
+            await navigator.clipboard.writeText(txt);
+            toast("Lista copiada!");
+          } catch (err) {
+            const ta = document.createElement("textarea");
+            ta.value = txt;
+            document.body.appendChild(ta);
+            ta.select();
+            let ok = false;
+            try {
+              ok = document.execCommand("copy");
+            } catch (e2) {}
+            ta.remove();
+            toast(ok ? "Lista copiada!" : "Não foi possível copiar.");
+          }
+        });
+        document.getElementById("stockWaBtn").addEventListener("click", () => {
+          const txt = shoppingText();
+          if (!txt) return toast("Nenhum produto abaixo do mínimo.");
+          window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank");
         });
 
         /* ---------- Nova marcação ---------- */
@@ -2256,11 +2824,7 @@ ${c.notes ? `<div class="note">${escapeHtml(c.notes)}</div>` : ""}
           selectedDate = appt.date;
           viewYear = parseInt(appt.date.slice(0, 4), 10);
           viewMonth = parseInt(appt.date.slice(5, 7), 10) - 1;
-          tabButtons.forEach((b) => b.classList.remove("active"));
-          document.querySelector('[data-tab="agenda"]').classList.add("active");
-          Object.keys(tabSections).forEach((k) => (tabSections[k].style.display = "none"));
-          tabSections.agenda.style.display = "block";
-          renderAgenda();
+          document.querySelector('[data-tab="agenda"]').click();
         });
 
         /* ---------- Agenda (calendário) ---------- */
@@ -2501,10 +3065,13 @@ ${cli && cli.notes ? `<div class="note">${escapeHtml(cli.notes)}</div>` : ""}
               state.services = data.services;
               state.appointments = data.appointments;
               if (Array.isArray(data.clients)) state.clients = data.clients;
+              if (Array.isArray(data.stock)) state.stock = data.stock;
               await saveData();
               renderServices();
               populateServiceSelect();
               renderAgenda();
+              renderClients();
+              renderStock();
               toast("Backup importado.");
             } catch (err) {
               toast("Arquivo de backup inválido.");
@@ -2615,6 +3182,8 @@ ${cli && cli.notes ? `<div class="note">${escapeHtml(cli.notes)}</div>` : ""}
           }
           renderServices();
           renderClients();
+          renderStock();
+          renderHome();
           populateServiceSelect();
           renderAgenda();
         })();
