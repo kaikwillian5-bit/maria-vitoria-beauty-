@@ -1370,6 +1370,17 @@
       .site-footer .kw:hover, .site-footer .kw:active { opacity: 0.8; background: none !important; }
       .site-footer img { height: 26px; }
       :root[data-theme="dark"] .site-footer .kw img { filter: invert(1) hue-rotate(180deg); }
+      /* ===== degradê neutro e suave ao tocar nas opções da tela inicial ===== */
+      #homeTiles .tile { transition: background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease, transform 0.15s ease; }
+      #homeTiles .tile.is-pressed:not(.primary) {
+        background: linear-gradient(135deg, #ffffff 0%, #f7f4ef 50%, #ece3d6 100%) !important;
+        border-color: #ad7f45 !important;
+        box-shadow: 0 0 0 3px rgba(173, 127, 69, 0.14) !important;
+        transform: scale(0.985);
+      }
+      #homeTiles .tile.primary.is-pressed { background: linear-gradient(135deg, #9c6e35 0%, #b48a55 55%, #d2b48a 100%) !important; transform: scale(0.985); }
+      :root[data-theme="dark"] #homeTiles .tile.is-pressed:not(.primary) { background: linear-gradient(135deg, #1e1c1a 0%, #2a2622 55%, #3a332b 100%) !important; }
+      @media (prefers-reduced-motion: reduce) { #homeTiles .tile.is-pressed { transform: none; } }
     </style>
   </head>
   <body>
@@ -3466,6 +3477,27 @@ ${cli && cli.notes ? `<div class="note">${escapeHtml(cli.notes)}</div>` : ""}
         });
       })();
 
+    </script>
+    <script>
+      /* efeito visual: degradê suave ao tocar nas opções da tela inicial (não muda nenhuma função) */
+      (function () {
+        document.addEventListener("touchstart", function () {}, { passive: true });
+        document.querySelectorAll("#homeTiles .tile[data-go]").forEach(function (t) {
+          t.addEventListener("pointerdown", function () { t.classList.add("is-pressed"); });
+          t.addEventListener("pointercancel", function () { t.classList.remove("is-pressed"); });
+          t.addEventListener("click", function (e) {
+            if (t.dataset.pressGo) {
+              delete t.dataset.pressGo;
+              setTimeout(function () { t.classList.remove("is-pressed"); }, 60);
+              return;
+            }
+            e.stopImmediatePropagation();
+            t.classList.add("is-pressed");
+            t.dataset.pressGo = "1";
+            setTimeout(function () { t.click(); }, 200);
+          }, true);
+        });
+      })();
     </script>
   </body>
 </html>
