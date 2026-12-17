@@ -32,7 +32,7 @@
         --sage: #9c6e35;
         --blush: #f7ecd9;
         --blush-soft: #fcf7ef;
-        --line: #d4b27f;
+        --line: #b8935a;
         --danger: #a8412f;
         --radius: 14px;
         --shadow: 0 1px 2px rgba(30, 23, 18, 0.04), 0 12px 32px -18px rgba(30, 23, 18, 0.28);
@@ -1332,7 +1332,7 @@
       :root:not([data-theme="dark"]) .theme-toggle,
       :root:not([data-theme="dark"]) input,
       :root:not([data-theme="dark"]) select,
-      :root:not([data-theme="dark"]) textarea { border-color: #d4b27f; }
+      :root:not([data-theme="dark"]) textarea { border-color: #b8935a; }
       :root:not([data-theme="dark"]) .card { box-shadow: 0 1px 2px rgba(176, 130, 75, 0.06), 0 10px 28px -20px rgba(176, 130, 75, 0.45); }
       :root:not([data-theme="dark"]) .card::before { opacity: 0.9; }
       :root:not([data-theme="dark"]) .dock { background: rgba(255, 255, 255, 0.94); }
@@ -1385,6 +1385,26 @@
       .toast::before{content:"✓";flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.22);font-size:14px}
       .toast.warn{background:#a8412f}
       .toast.warn::before{content:"!"}
+      /* ===== lembrete de backup ===== */
+      .backup-reminder { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; padding: 14px 16px; border: 1px solid #b8935a; border-radius: 16px; background: linear-gradient(135deg, #fffaf1, #f7ecd9); color: var(--ink); }
+      .backup-reminder[hidden] { display: none; }
+      .backup-reminder .br-txt { flex: 1; font-size: 14px; line-height: 1.35; }
+      .backup-reminder .br-txt strong { display: block; font-size: 15px; margin-bottom: 2px; }
+      .backup-reminder button { font-family: inherit; flex: none; border: 0; border-radius: 12px; padding: 10px 14px; background: var(--accent-gold); color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; }
+      :root[data-theme="dark"] .backup-reminder { background: linear-gradient(135deg, #2a2622, #1f1c19); border-color: #8a6a3f; }
+      /* ===== caixa de confirmação no estilo do app ===== */
+      .mv-confirm { position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(20, 16, 12, 0.45); opacity: 0; transition: opacity 0.2s ease; }
+      .mv-confirm.show { opacity: 1; }
+      .mv-confirm .box { width: min(380px, 100%); padding: 22px 20px 18px; border-radius: 20px; background: var(--surface, #fff); color: var(--ink); border: 1px solid #b8935a; box-shadow: 0 24px 50px -16px rgba(0, 0, 0, 0.5); transform: translateY(10px); transition: transform 0.2s ease; }
+      .mv-confirm.show .box { transform: none; }
+      .mv-confirm .ttl { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 700; margin-bottom: 8px; }
+      .mv-confirm .ttl::before { content: "!"; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #f7ecd9; color: #9c6e35; font-size: 15px; flex: none; }
+      .mv-confirm .msg { font-size: 15px; line-height: 1.45; white-space: pre-line; margin-bottom: 18px; }
+      .mv-confirm .acts { display: flex; gap: 10px; }
+      .mv-confirm .acts button { font-family: inherit; outline: none; flex: 1; min-height: 46px; border-radius: 14px; font-size: 15px; font-weight: 700; cursor: pointer; }
+      .mv-confirm .no { background: transparent; border: 1px solid #b8935a; color: var(--ink); }
+      .mv-confirm .yes { background: var(--accent-gold); border: 0; color: #fff; }
+      :root[data-theme="dark"] .mv-confirm .ttl::before { background: #3a3128; color: #e0bd85; }
     </style>
   </head>
   <body>
@@ -1471,6 +1491,10 @@
       <section id="tab-inicio">
         <h2 class="home-hello">Olá! O que vamos fazer?</h2>
         <p class="home-date" id="homeDate"></p>
+        <div class="backup-reminder" id="backupReminder" hidden>
+          <div class="br-txt"><strong>Faça um backup da agenda</strong><span id="backupReminderTxt">Os dados ficam só neste aparelho.</span></div>
+          <button type="button" id="backupReminderBtn">Fazer backup</button>
+        </div>
         <div class="tiles" id="homeTiles">
           <button type="button" class="tile" data-go="agenda">
             <span class="ico"
@@ -1892,19 +1916,97 @@
           toastTimer = setTimeout(() => toastEl.classList.remove("show"), ms || 2200);
         }
 
-        // Envia ao servidor de lembretes e avisa na tela se não conseguir
+        // Envia ao servidor de lembretes. Se o servidor estiver "dormindo" (Render gratuito),
+        // tenta de novo sozinho e, se ainda falhar, guarda para reenviar depois.
+        const SYNC_PENDING_KEY = "mvb-sync-pending";
+        const SYNC_DELAYS = [0, 20000, 45000];
+        function syncKey(url, options) {
+          let id = "";
+          try {
+            id = options && options.body ? JSON.parse(options.body).id || "" : "";
+          } catch (e) {}
+          return ((options && options.method) || "GET") + " " + url + " " + id;
+        }
+        function readPending() {
+          try {
+            return JSON.parse(localStorage.getItem(SYNC_PENDING_KEY)) || {};
+          } catch (e) {
+            return {};
+          }
+        }
+        function writePending(p) {
+          try {
+            localStorage.setItem(SYNC_PENDING_KEY, JSON.stringify(p));
+          } catch (e) {}
+        }
+        function tentarEnviar(url, options) {
+          return fetch(url, options).then((r) => {
+            const delete404 = options && options.method === "DELETE" && r.status === 404;
+            if (!r.ok && !delete404) throw new Error("HTTP " + r.status);
+            return r;
+          });
+        }
         function syncServidor(url, options) {
-          return fetch(url, options)
+          const key = syncKey(url, options);
+          const p0 = readPending();
+          // um envio novo da mesma marcação substitui o que estava pendente
+          Object.keys(p0).forEach((k) => {
+            if (k.split(" ")[2] && k.split(" ")[2] === key.split(" ")[2]) delete p0[k];
+          });
+          writePending(p0);
+          let tentativa = 0;
+          const tentar = () =>
+            new Promise((res) => setTimeout(res, SYNC_DELAYS[tentativa])).then(() =>
+              tentarEnviar(url, options).catch((err) => {
+                tentativa++;
+                if (tentativa < SYNC_DELAYS.length) return tentar();
+                throw err;
+              }),
+            );
+          return tentar()
             .then((r) => {
-              const delete404 = options && options.method === "DELETE" && r.status === 404;
-              if (!r.ok && !delete404) throw new Error("HTTP " + r.status);
+              const p = readPending();
+              delete p[key];
+              writePending(p);
               return r;
             })
             .catch((err) => {
               console.error("Não sincronizou com o servidor de lembretes:", err);
-              toast("Salvo no aparelho, mas o lembrete não foi sincronizado com o servidor.", 5000);
+              const p = readPending();
+              p[key] = { url, options };
+              writePending(p);
+              toast("Salvo no aparelho, mas o lembrete não foi sincronizado com o servidor. Vou tentar de novo quando o app for aberto.", 5000);
             });
         }
+        // reenvia o que ficou pendente (ao abrir o app e quando a internet volta)
+        let reenviando = false;
+        function reenviarPendentes() {
+          const p = readPending();
+          const keys = Object.keys(p);
+          if (!keys.length || reenviando) return;
+          reenviando = true;
+          Promise.all(
+            keys.map((k) =>
+              tentarEnviar(p[k].url, p[k].options)
+                .then(() => {
+                  const atual = readPending();
+                  delete atual[k];
+                  writePending(atual);
+                  return true;
+                })
+                .catch(() => false),
+            ),
+          ).then((ok) => {
+            reenviando = false;
+            const n = ok.filter(Boolean).length;
+            if (n) toast(n === 1 ? "Lembrete sincronizado com o servidor." : n + " lembretes sincronizados com o servidor.");
+          });
+        }
+        // acorda o servidor assim que o app abre, para a primeira marcação não falhar
+        fetch(API_URL, { mode: "no-cors" })
+          .catch(() => {})
+          .then(() => setTimeout(reenviarPendentes, 1500));
+        window.addEventListener("online", reenviarPendentes);
 
         function uid() {
           return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -2222,6 +2324,35 @@ ${(s.addons || []).map((ad) => `<div class="meta" style="margin-top:4px;"><span>
         function onlyDigits(t) {
           return String(t || "").replace(/\D/g, "");
         }
+        // telefone com DDD: 10 ou 11 números (ignora +55 no começo)
+        function phoneDigits(t) {
+          let d = onlyDigits(t);
+          if (d.length > 11 && d.startsWith("55")) d = d.slice(2);
+          return d;
+        }
+        function phoneOk(t) {
+          const n = phoneDigits(t).length;
+          return n === 10 || n === 11;
+        }
+        function maskPhone(t) {
+          const d = phoneDigits(t).slice(0, 11);
+          if (d.length <= 2) return d ? "(" + d : "";
+          if (d.length <= 6) return "(" + d.slice(0, 2) + ") " + d.slice(2);
+          if (d.length <= 10) return "(" + d.slice(0, 2) + ") " + d.slice(2, 6) + "-" + d.slice(6);
+          return "(" + d.slice(0, 2) + ") " + d.slice(2, 7) + "-" + d.slice(7);
+        }
+        ["apptPhone", "clientPhone"].forEach((id) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          el.setAttribute("inputmode", "numeric");
+          el.setAttribute("maxlength", "16");
+          el.addEventListener("input", () => {
+            el.value = maskPhone(el.value);
+          });
+          el.addEventListener("blur", () => {
+            if (el.value) el.value = maskPhone(el.value);
+          });
+        });
         // mesma pessoa: telefone igual (ignorando DDI/máscara) ou, sem telefone, mesmo nome
         function sameClient(c, name, phone) {
           const a = onlyDigits(c.phone).slice(-9);
@@ -2314,6 +2445,11 @@ ${c.notes ? `<div class="note">${escapeHtml(c.notes)}</div>` : ""}
           const phone = document.getElementById("clientPhone").value.trim();
           const notes = document.getElementById("clientNotes").value.trim();
           if (!name || !phone) return;
+          if (!phoneOk(phone)) {
+            toast("Informe o telefone com DDD (10 ou 11 números).", 3500);
+            document.getElementById("clientPhone").focus();
+            return;
+          }
           const dup = state.clients.find((c) => c.id !== editingClientId && sameClient(c, name, phone));
           if (dup) {
             toast("Já existe uma cliente com esse telefone: " + dup.name + ".", 3500);
@@ -2386,6 +2522,7 @@ ${c.notes ? `<div class="note">${escapeHtml(c.notes)}</div>` : ""}
           if (b) document.querySelector('[data-tab="' + b.dataset.go + '"]').click();
         });
         function renderHome() {
+          renderBackupReminder();
           const plural = (n, um, varios) => n + " " + (n === 1 ? um : varios);
           const hoje = todayISO();
           const nHoje = state.appointments.filter((a) => a.date === hoje).length;
@@ -2777,6 +2914,34 @@ ${it.notes ? `<div class="note">${escapeHtml(it.notes)}</div>` : ""}
             }) || null
           );
         }
+        // caixa de confirmação no visual do app (no lugar da caixa padrão do navegador)
+        function confirmar(titulo, msg, sim, nao) {
+          return new Promise((resolve) => {
+            const wrap = document.createElement("div");
+            wrap.className = "mv-confirm";
+            wrap.setAttribute("role", "dialog");
+            wrap.setAttribute("aria-modal", "true");
+            wrap.innerHTML =
+              '<div class="box"><div class="ttl"></div><div class="msg"></div><div class="acts"><button type="button" class="no"></button><button type="button" class="yes"></button></div></div>';
+            wrap.querySelector(".ttl").textContent = titulo;
+            wrap.querySelector(".msg").textContent = msg;
+            wrap.querySelector(".no").textContent = nao || "Cancelar";
+            wrap.querySelector(".yes").textContent = sim || "Marcar mesmo assim";
+            const fechar = (v) => {
+              wrap.classList.remove("show");
+              setTimeout(() => wrap.remove(), 200);
+              resolve(v);
+            };
+            wrap.querySelector(".no").addEventListener("click", () => fechar(false));
+            wrap.querySelector(".yes").addEventListener("click", () => fechar(true));
+            wrap.addEventListener("click", (e) => {
+              if (e.target === wrap) fechar(false);
+            });
+            document.body.appendChild(wrap);
+            requestAnimationFrame(() => wrap.classList.add("show"));
+            wrap.querySelector(".yes").focus();
+          });
+        }
         function avisoConflito(c) {
           return `Já existe uma marcação nesse horário: ${c.client} às ${c.time}.\n\nMarcar mesmo assim?`;
         }
@@ -2926,14 +3091,19 @@ ${it.notes ? `<div class="note">${escapeHtml(it.notes)}</div>` : ""}
           const clientName = document.getElementById("apptClient").value.trim();
           const clientPhone = document.getElementById("apptPhone").value.trim();
           const timeVal = apptTimeInput.value;
+          if (!phoneOk(clientPhone)) {
+            toast("Informe o telefone com DDD (10 ou 11 números).", 3500);
+            document.getElementById("apptPhone").focus();
+            return;
+          }
 
           // 1) o dia da marcação é feriado?
           const hol = holidayOf(apptDateInput.value);
-          if (hol && !confirm(`${formatDateBR(apptDateInput.value)} é ${holidayKind(hol)} (${hol.name}).\n\nMarcar a cliente mesmo assim?`))
+          if (hol && !(await confirmar("Data com feriado", `${formatDateBR(apptDateInput.value)} é ${holidayKind(hol)} (${hol.name}).\n\nMarcar a cliente mesmo assim?`)))
             return;
 
           const conflito = conflitoCom(apptDateInput.value, timeVal, sel.duration || 30, editingApptId);
-          if (conflito && !confirm(avisoConflito(conflito))) return;
+          if (conflito && !(await confirmar("Horário ocupado", avisoConflito(conflito)))) return;
 
           if (editingApptId) {
             const a = state.appointments.find((x) => x.id === editingApptId);
@@ -2978,13 +3148,14 @@ ${it.notes ? `<div class="note">${escapeHtml(it.notes)}</div>` : ""}
             const mh = holidayOf(mDate);
             if (
               mh &&
-              !confirm(
+              !(await confirmar(
+                "Manutenção em feriado",
                 `A manutenção cairia em ${formatDateBR(mDate)}, que é ${holidayKind(mh)} (${mh.name}).\n\nMarcar mesmo assim? (Cancele para mudar os dias.)`,
-              )
+              ))
             )
               return;
             const mConflito = conflitoCom(mDate, timeVal, durationOf(maintSvc.id), null);
-            if (mConflito && !confirm("Manutenção em " + formatDateBR(mDate) + ". " + avisoConflito(mConflito))) return;
+            if (mConflito && !(await confirmar("Horário ocupado", "Manutenção em " + formatDateBR(mDate) + ". " + avisoConflito(mConflito)))) return;
             maintAppt = {
               id: uid(),
               client: clientName,
@@ -3254,6 +3425,29 @@ ${cli && cli.notes ? `<div class="note">${escapeHtml(cli.notes)}</div>` : ""}
         }
 
         /* ---------- Backup ---------- */
+        // lembrete: aviso na tela inicial depois de 7 dias sem exportar
+        function renderBackupReminder() {
+          const box = document.getElementById("backupReminder");
+          if (!box) return;
+          let last = 0;
+          try {
+            last = Number(localStorage.getItem("mvb-last-backup")) || 0;
+            if (!last) {
+              // primeira vez: começa a contar a partir de hoje
+              last = Date.now();
+              localStorage.setItem("mvb-last-backup", String(last));
+            }
+          } catch (e) {}
+          const dias = Math.floor((Date.now() - last) / 86400000);
+          const temDados = state.appointments.length || state.clients.length;
+          box.hidden = !(temDados && dias >= 7);
+          if (!box.hidden)
+            document.getElementById("backupReminderTxt").textContent =
+              "Último backup há " + dias + " dias. Os dados ficam só neste aparelho.";
+        }
+        document.getElementById("backupReminderBtn").addEventListener("click", () => {
+          document.querySelector('[data-tab="backup"]').click();
+        });
         document.getElementById("backupExport").addEventListener("click", () => {
           const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
           const a = document.createElement("a");
@@ -3263,6 +3457,10 @@ ${cli && cli.notes ? `<div class="note">${escapeHtml(cli.notes)}</div>` : ""}
           a.click();
           a.remove();
           setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+          try {
+            localStorage.setItem("mvb-last-backup", String(Date.now()));
+          } catch (e) {}
+          renderBackupReminder();
           toast("Backup exportado.");
         });
         const backupFile = document.getElementById("backupFile");
