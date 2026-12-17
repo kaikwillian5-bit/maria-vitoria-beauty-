@@ -1405,6 +1405,22 @@
       .mv-confirm .no { background: transparent; border: 1px solid #b8935a; color: var(--ink); }
       .mv-confirm .yes { background: var(--accent-gold); border: 0; color: #fff; }
       :root[data-theme="dark"] .mv-confirm .ttl::before { background: #3a3128; color: #e0bd85; }
+      .mv-gate{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:24px;background:var(--bg);transition:opacity .25s}
+      .mv-gate.off{opacity:0;pointer-events:none}
+      .mv-gate-box{width:min(360px,100%);text-align:center;padding:32px 24px;border:1px solid var(--line);border-radius:20px;background:var(--surface);box-shadow:var(--shadow)}
+      .mv-gate-ttl{font-family:"Cormorant Garamond",Georgia,serif;font-size:30px;font-weight:600;color:var(--ink)}
+      .mv-gate-sub{margin-top:2px;font-size:12px;letter-spacing:3px;text-transform:uppercase;color:var(--primary)}
+      .mv-gate-msg{margin:18px 0 0;font-size:15px;line-height:1.4;color:var(--ink-soft)}
+      .mv-gate-spin{width:34px;height:34px;margin:24px auto 0;border-radius:50%;border:3px solid var(--blush);border-top-color:var(--primary);animation:mvspin 0.9s linear infinite}
+      @keyframes mvspin{to{transform:rotate(360deg)}}
+      .mv-gate-form{display:none;flex-direction:column;gap:12px;margin-top:18px}
+      .mv-gate-form input{width:100%;padding:14px 16px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:12px;background:var(--field);color:var(--ink);text-align:center}
+      .mv-gate-form input:focus{outline:none;box-shadow:0 0 0 3px var(--ring)}
+      .mv-gate-form .btn,.mv-gate-retry{width:100%;padding:14px;font-size:16px}
+      .mv-gate-retry{display:none;margin-top:18px}
+      .mv-gate[data-modo="senha"] .mv-gate-spin,.mv-gate[data-modo="erro"] .mv-gate-spin{display:none}
+      .mv-gate[data-modo="senha"] .mv-gate-form{display:flex}
+      .mv-gate[data-modo="erro"] .mv-gate-retry{display:block}
     </style>
   </head>
   <body>
@@ -1891,6 +1907,20 @@
       <button type="button" data-dock="clientes"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c2 .7 3.2 2.5 3.5 5.2"/></svg><span>Clientes</span></button>
       <button type="button" data-dock="mais" id="moreBtn" aria-haspopup="menu" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg><span>Mais</span></button>
     </div>
+    <div class="mv-gate" id="mvGate" data-modo="carregando" role="dialog" aria-modal="true" aria-labelledby="mvGateTtl">
+      <div class="mv-gate-box">
+        <div class="mv-gate-ttl" id="mvGateTtl">Maria Vitória Beauty</div>
+        <div class="mv-gate-sub">Agenda</div>
+        <div class="mv-gate-spin" aria-hidden="true"></div>
+        <p class="mv-gate-msg" id="mvGateMsg" aria-live="polite">Carregando a agenda…</p>
+        <form class="mv-gate-form" id="mvGateForm" autocomplete="on">
+          <input type="text" name="username" value="maria-vitoria" autocomplete="username" hidden />
+          <input type="password" id="mvGatePass" autocomplete="current-password" placeholder="Senha" aria-label="Senha da agenda" />
+          <button type="submit" class="btn btn-primary">Entrar</button>
+        </form>
+        <button type="button" class="btn btn-primary mv-gate-retry" id="mvGateRetry">Tentar de novo</button>
+      </div>
+    </div>
     <div class="toast" id="toast"></div>
 
     <script>
@@ -1975,7 +2005,7 @@
               const p = readPending();
               p[key] = { url, options };
               writePending(p);
-              toast("Salvo no aparelho, mas o lembrete não foi sincronizado com o servidor. Vou tentar de novo quando o app for aberto.", 5000);
+              toast("Marcação salva, mas o lembrete não foi sincronizado com o servidor. Vou tentar de novo quando o app for aberto.", 5000);
             });
         }
         // reenvia o que ficou pendente (ao abrir o app e quando a internet volta)
@@ -2032,31 +2062,275 @@
           return `${d}/${m}/${y}`;
         }
 
-        const STORAGE_KEY = "mvb-data";
+        /* ---------- Dados salvos no servidor (banco de dados) ---------- */
+        const STORAGE_KEY = "mvb-data"; // cópia antiga do aparelho: só usada uma vez, para migrar ao servidor
+        const OLD_LOGO_KEY = "mvb-logo";
+        const APP_KEY_STORAGE = "mvb-app-key";
+        const UNSENT_KEY = "mvb-unsent"; // cópia temporária das alterações até o servidor confirmar
+        const LISTAS = ["services", "appointments", "clients", "stock"];
+        let appKey = "";
+        try { appKey = localStorage.getItem(APP_KEY_STORAGE) || ""; } catch (e) {}
+        let serverVersion = 0;
+        let baseSnap = null; // último estado confirmado pelo servidor
+        let logoData = "";
+        let migrando = false;
+        let enviando = false, enviarDeNovo = false, envioTimer = null, falhaEnvio = false;
+
+        function clone(o) { return JSON.parse(JSON.stringify(o)); }
+        function vazio() { return { services: [], appointments: [], clients: [], clientsSeeded: false, stock: [], logo: "" }; }
+        function snapshot() {
+          return clone({ services: state.services, appointments: state.appointments, clients: state.clients, clientsSeeded: !!state.clientsSeeded, stock: state.stock, logo: logoData || "" });
+        }
+        function aplicar(d) {
+          d = d || vazio();
+          state.services = d.services || [];
+          state.appointments = d.appointments || [];
+          state.clients = d.clients || [];
+          state.clientsSeeded = !!d.clientsSeeded;
+          state.stock = d.stock || [];
+          logoData = d.logo || "";
+        }
+        // junta as alterações deste aparelho com as de outro aparelho (item por item)
+        function juntar(base, local, remoto) {
+          base = base || vazio(); remoto = remoto || vazio();
+          const chave = (it) => (it && it.id != null ? "id:" + it.id : "js:" + JSON.stringify(it));
+          const mapa = (l) => { const m = {}; (l || []).forEach((it) => (m[chave(it)] = it)); return m; };
+          const out = {};
+          LISTAS.forEach((k) => {
+            const b = mapa(base[k]), l = mapa(local[k]), r = mapa(remoto[k]);
+            const vistos = {}, lista = [];
+            (remoto[k] || []).concat(local[k] || []).forEach((it) => {
+              const c = chave(it);
+              if (vistos[c]) return;
+              vistos[c] = 1;
+              const mudouAqui = JSON.stringify(l[c]) !== JSON.stringify(b[c]);
+              const v = mudouAqui ? l[c] : r[c];
+              if (v) lista.push(v);
+            });
+            out[k] = lista;
+          });
+          out.clientsSeeded = !!(local.clientsSeeded || remoto.clientsSeeded);
+          out.logo = (local.logo || "") !== (base.logo || "") ? local.logo || "" : remoto.logo || "";
+          return out;
+        }
+        function lerUnsent() {
+          try { return JSON.parse(localStorage.getItem(UNSENT_KEY)); } catch (e) { return null; }
+        }
+        function guardarUnsent() {
+          try { localStorage.setItem(UNSENT_KEY, JSON.stringify({ base: baseSnap, data: snapshot() })); } catch (e) {}
+        }
+        function limparUnsent() {
+          try { localStorage.removeItem(UNSENT_KEY); } catch (e) {}
+        }
+        function api(method, body) {
+          return fetch(API_URL + "/api/data", {
+            method,
+            cache: "no-store",
+            headers: { "Content-Type": "application/json", "x-app-key": appKey },
+            body: body ? JSON.stringify(body) : undefined,
+          });
+        }
+        // o servidor gratuito pode estar "dormindo": tenta de novo algumas vezes
+        async function comRetry(fn) {
+          const esperas = [0, 3000, 8000, 15000, 25000];
+          let ultimo;
+          for (let i = 0; i < esperas.length; i++) {
+            if (esperas[i]) await new Promise((r) => setTimeout(r, esperas[i]));
+            try {
+              const r = await fn();
+              // 502/503/504 = servidor acordando; outros códigos são respostas reais
+              if (r.status === 502 || r.status === 504 || (r.status === 503 && !(await r.clone().text()).includes("APP_PASSWORD"))) {
+                ultimo = new Error("HTTP " + r.status);
+                continue;
+              }
+              return r;
+            } catch (e) { ultimo = e; }
+          }
+          throw ultimo;
+        }
+
+        /* tela de entrada: carregando / senha / erro */
+        const gateEl = document.getElementById("mvGate");
+        function gate(modo, msg) {
+          if (!modo) { gateEl.classList.add("off"); setTimeout(() => { if (gateEl.classList.contains("off")) gateEl.hidden = true; }, 260); return; }
+          gateEl.hidden = false; gateEl.classList.remove("off");
+          gateEl.dataset.modo = modo;
+          document.getElementById("mvGateMsg").textContent = msg || "";
+        }
+        function pedirSenha(msg) {
+          return new Promise((resolve) => {
+            gate("senha", msg || "Digite a senha da agenda para entrar.");
+            const form = document.getElementById("mvGateForm"), inp = document.getElementById("mvGatePass");
+            inp.value = "";
+            setTimeout(() => inp.focus(), 50);
+            form.onsubmit = (e) => {
+              e.preventDefault();
+              const v = inp.value.trim();
+              if (!v) return;
+              form.onsubmit = null;
+              resolve(v);
+            };
+          });
+        }
+        function esperarTentar(msg) {
+          return new Promise((resolve) => {
+            gate("erro", msg);
+            document.getElementById("mvGateRetry").onclick = () => resolve();
+          });
+        }
 
         async function loadData() {
-          try {
-            const raw = localStorage.getItem(STORAGE_KEY);
-            if (raw) {
-              const parsed = JSON.parse(raw);
-              state.services = parsed.services || [];
-              state.appointments = parsed.appointments || [];
-              state.clients = parsed.clients || [];
-              state.clientsSeeded = !!parsed.clientsSeeded;
-              state.stock = parsed.stock || [];
+          while (true) {
+            if (!appKey) appKey = await pedirSenha();
+            gate("carregando", "Carregando a agenda…");
+            let r;
+            try {
+              r = await comRetry(() => api("GET"));
+            } catch (e) {
+              await esperarTentar("Não foi possível conectar ao servidor. Confira a internet e tente de novo.");
+              continue;
             }
-          } catch (e) {
-            // sem dados salvos ainda, ou navegador bloqueando armazenamento local
+            if (r.status === 401) {
+              appKey = "";
+              try { localStorage.removeItem(APP_KEY_STORAGE); } catch (e) {}
+              appKey = await pedirSenha("Senha incorreta. Tente de novo.");
+              continue;
+            }
+            if (!r.ok) {
+              await esperarTentar("O servidor não respondeu como esperado (" + r.status + "). Tente de novo em instantes.");
+              continue;
+            }
+            const j = await r.json();
+            try { localStorage.setItem(APP_KEY_STORAGE, appKey); } catch (e) {}
+            serverVersion = j.version || 0;
+            const pend = lerUnsent();
+            if (j.data) {
+              baseSnap = clone(j.data);
+              aplicar(j.data);
+              if (pend && pend.data) {
+                // alterações que não chegaram ao servidor da última vez
+                aplicar(juntar(pend.base, pend.data, j.data));
+                agendarEnvio(0);
+              }
+            } else {
+              // servidor vazio: leva os dados antigos deste aparelho para o servidor
+              baseSnap = vazio();
+              let antigo = pend && pend.data ? pend.data : null;
+              try {
+                if (!antigo) {
+                  const raw = localStorage.getItem(STORAGE_KEY);
+                  if (raw) antigo = JSON.parse(raw);
+                }
+                if (antigo && !antigo.logo) antigo.logo = localStorage.getItem(OLD_LOGO_KEY) || "";
+              } catch (e) {}
+              if (antigo) {
+                aplicar(antigo);
+                migrando = true;
+                agendarEnvio(0);
+              }
+            }
+            gate(null);
+            return;
+          }
+        }
+
+        function rerenderTudo() {
+          renderServices();
+          renderClients();
+          renderStock();
+          renderHome();
+          populateServiceSelect();
+          renderAgenda();
+          loadLogo();
+        }
+
+        function agendarEnvio(ms) {
+          clearTimeout(envioTimer);
+          envioTimer = setTimeout(enviar, ms == null ? 400 : ms);
+        }
+        async function enviar() {
+          if (enviando) { enviarDeNovo = true; return; }
+          enviando = true;
+          try {
+            do {
+              enviarDeNovo = false;
+              const data = snapshot();
+              let r;
+              try {
+                r = await comRetry(() => api("PUT", { data, baseVersion: serverVersion }));
+              } catch (e) {
+                if (!falhaEnvio) toast("Sem conexão com o servidor. As alterações ficam guardadas e serão enviadas assim que possível.", 4500);
+                falhaEnvio = true;
+                return;
+              }
+              if (r.status === 409) {
+                // outro aparelho salvou antes: junta as duas versões e envia de novo
+                const j = await r.json();
+                const remoto = j.data || vazio();
+                aplicar(juntar(baseSnap, snapshot(), remoto));
+                baseSnap = clone(remoto);
+                serverVersion = j.version || 0;
+                guardarUnsent();
+                rerenderTudo();
+                enviarDeNovo = true;
+                continue;
+              }
+              if (r.status === 401) {
+                appKey = "";
+                try { localStorage.removeItem(APP_KEY_STORAGE); } catch (e) {}
+                appKey = await pedirSenha("A senha mudou. Digite a nova senha para continuar salvando.");
+                try { localStorage.setItem(APP_KEY_STORAGE, appKey); } catch (e) {}
+                gate(null);
+                enviarDeNovo = true;
+                continue;
+              }
+              if (!r.ok) {
+                if (!falhaEnvio) toast("Não foi possível salvar no servidor. Vou tentar de novo.", 4000);
+                falhaEnvio = true;
+                return;
+              }
+              const j = await r.json();
+              serverVersion = j.version;
+              baseSnap = data;
+              if (falhaEnvio) toast("Alterações salvas no servidor.");
+              falhaEnvio = false;
+              if (migrando) {
+                migrando = false;
+                try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(OLD_LOGO_KEY); } catch (e) {}
+              }
+              if (JSON.stringify(snapshot()) === JSON.stringify(data)) limparUnsent();
+              else enviarDeNovo = true;
+            } while (enviarDeNovo);
+          } finally {
+            enviando = false;
           }
         }
 
         async function saveData() {
-          try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-          } catch (e) {
-            toast("Não foi possível salvar neste navegador.");
-          }
+          // guarda uma cópia até o servidor confirmar e envia em segundo plano
+          guardarUnsent();
+          agendarEnvio();
         }
+
+        // ao voltar para o app: envia o que ficou pendente ou busca novidades de outro aparelho
+        async function atualizarDoServidor() {
+          if (!appKey || !baseSnap || enviando) return;
+          if (lerUnsent()) { agendarEnvio(0); return; }
+          try {
+            const r = await api("GET");
+            if (!r.ok) return;
+            const j = await r.json();
+            if (j.data && j.version > serverVersion && !lerUnsent() && !enviando) {
+              serverVersion = j.version;
+              baseSnap = clone(j.data);
+              aplicar(j.data);
+              rerenderTudo();
+            }
+          } catch (e) {}
+        }
+        document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") atualizarDoServidor(); });
+        window.addEventListener("online", () => { if (lerUnsent()) agendarEnvio(0); });
+        setInterval(() => { if (falhaEnvio && lerUnsent()) agendarEnvio(0); }, 60000);
 
         /* ---------- Tabs ---------- */
         const tabButtons = document.querySelectorAll(".tab-btn");
@@ -3443,7 +3717,7 @@ ${cli && cli.notes ? `<div class="note">${escapeHtml(cli.notes)}</div>` : ""}
           box.hidden = !(temDados && dias >= 7);
           if (!box.hidden)
             document.getElementById("backupReminderTxt").textContent =
-              "Último backup há " + dias + " dias. Os dados ficam só neste aparelho.";
+              "Último backup há " + dias + " dias. Os dados ficam no servidor; o backup é uma cópia extra de segurança.";
         }
         document.getElementById("backupReminderBtn").addEventListener("click", () => {
           document.querySelector('[data-tab="backup"]').click();
@@ -3474,7 +3748,7 @@ ${cli && cli.notes ? `<div class="note">${escapeHtml(cli.notes)}</div>` : ""}
             try {
               const data = JSON.parse(reader.result);
               if (!Array.isArray(data.services) || !Array.isArray(data.appointments)) throw new Error("formato");
-              if (!confirm("Importar este backup vai substituir os dados atuais deste aparelho. Continuar?")) return;
+              if (!confirm("Importar este backup vai substituir os dados atuais da agenda (em todos os aparelhos). Continuar?")) return;
               state.services = data.services;
               state.appointments = data.appointments;
               if (Array.isArray(data.clients)) state.clients = data.clients;
@@ -3506,11 +3780,12 @@ ${cli && cli.notes ? `<div class="note">${escapeHtml(cli.notes)}</div>` : ""}
         }
 
         function loadLogo() {
-          try {
-            const saved = localStorage.getItem(LOGO_STORAGE_KEY);
-            if (saved) showLogo(saved);
-          } catch (e) {
-            /* sem logo salva ainda: continua o monograma MV */
+          // a logo fica salva no servidor junto com os outros dados
+          if (logoData) showLogo(logoData);
+          else {
+            logoImg.removeAttribute("src");
+            logoImg.style.display = "none";
+            monoFallback.style.display = "";
           }
         }
 
@@ -3529,13 +3804,10 @@ ${cli && cli.notes ? `<div class="note">${escapeHtml(cli.notes)}</div>` : ""}
                 h = img.height * scale;
               ctx.drawImage(img, (size - w) / 2, (size - h) / 2, w, h);
               const dataUrl = canvas.toDataURL("image/png", 0.9);
-              try {
-                localStorage.setItem(LOGO_STORAGE_KEY, dataUrl);
-                showLogo(dataUrl);
-                toast("Logo atualizada!");
-              } catch (err) {
-                toast("Não foi possível salvar a logo (imagem muito grande).");
-              }
+              logoData = dataUrl;
+              saveData();
+              showLogo(dataUrl);
+              toast("Logo atualizada!");
             };
             img.src = e.target.result;
           };
@@ -3546,8 +3818,6 @@ ${cli && cli.notes ? `<div class="note">${escapeHtml(cli.notes)}</div>` : ""}
           const file = logoInput.files[0];
           if (file) resizeAndStoreLogo(file);
         });
-
-        loadLogo();
 
         /* ---------- Tema claro/escuro ---------- */
         const THEME_KEY = "mvb-theme";
@@ -3599,6 +3869,7 @@ ${cli && cli.notes ? `<div class="note">${escapeHtml(cli.notes)}</div>` : ""}
           renderHome();
           populateServiceSelect();
           renderAgenda();
+          loadLogo();
         })();
       })();
     </script>
@@ -3705,7 +3976,7 @@ ${cli && cli.notes ? `<div class="note">${escapeHtml(cli.notes)}</div>` : ""}
 (function(){
   var t=document.getElementById("toast");
   new MutationObserver(function(){
-    t.classList.toggle("warn",/^(Não|Informe|Preencha|Cadastre|Escolha|Digite|Já existe|Arquivo)|mas o lembrete/i.test(t.textContent));
+    t.classList.toggle("warn",/^(Não|Informe|Preencha|Cadastre|Escolha|Digite|Já existe|Arquivo|Sem conexão)|mas o lembrete/i.test(t.textContent));
   }).observe(t,{childList:true});
 })();
 </script>
