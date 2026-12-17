@@ -5,6 +5,7 @@ const express = require("express");
 const cors = require("cors");
 const cron = require("node-cron");
 const { Pool } = require("pg");
+const crypto = require("crypto");
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -16,12 +17,12 @@ app.use(cors({
     "https://kaikwillian5-bit.github.io"
   ],
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-  allowedHeaders: ["Content-Type", "Authorization", "x-test-key"]
+  allowedHeaders: ["Content-Type", "Authorization", "x-test-key", "x-app-key"]
 }));
 
 app.options(/.*/, cors());
 
-app.use(express.json({ limit: "100kb" }));
+app.use(express.json({ limit: "10mb" }));
 
 if (!process.env.DATABASE_URL) {
   console.error("ERRO: configure DATABASE_URL no arquivo .env.");
@@ -54,6 +55,13 @@ async function initializeDatabase() {
 
     CREATE INDEX IF NOT EXISTS idx_appointments_reminder
       ON appointments (appointment_at, reminder_sent_at);
+
+    CREATE TABLE IF NOT EXISTS app_data (
+      id TEXT PRIMARY KEY,
+      data JSONB NOT NULL,
+      version INTEGER NOT NULL DEFAULT 1,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
   `);
 
   console.log("Banco de dados preparado.");
@@ -140,6 +148,113 @@ app.get("/api/health", async (_req, res) => {
       status: "error",
       database: "unavailable"
     });
+  }
+});
+
+// SENHA DA AGENDA (variável APP_PASSWORD no Render)
+function sameSecret(a, b) {
+  const ha = crypto.createHash("sha256").update(String(a)).digest();
+  const hb = crypto.createHash("sha256").update(String(b)).digest();
+  return crypto.timingSafeEqual(ha, hb);
+}
+
+function requireAppKey(req, res, next) {
+  const appPassword = process.env.APP_PASSWORD;
+
+  if (!appPassword) {
+    return res.status(503).json({
+      success: false,
+      error: "APP_PASSWORD não configurada no servidor."
+    });
+  }
+
+  const supplied = req.get("x-app-key");
+
+  if (!supplied || !sameSecret(supplied, appPassword)) {
+    return res.status(401).json({
+      success: false,
+      error: "Senha incorreta."
+    });
+  }
+
+  next();
+}
+
+// DADOS COMPLETOS DA AGENDA (clientes, serviços, marcações, estoque, logo)
+const DATA_ID = "main";
+
+app.get("/api/data", requireAppKey, async (_req, res) => {
+  try {
+    const result = await pool.query(
+      "SELECT data, version, updated_at FROM app_data WHERE id = $1",
+      [DATA_ID]
+    );
+
+    if (!result.rows.length) {
+      return res.json({ data: null, version: 0, updatedAt: null });
+    }
+
+    res.json({
+      data: result.rows[0].data,
+      version: result.rows[0].version,
+      updatedAt: result.rows[0].updated_at
+    });
+  } catch (error) {
+    console.error("Erro ao ler dados:", error.message);
+    res.status(500).json({ success: false, error: "Não foi possível ler os dados." });
+  }
+});
+
+app.put("/api/data", requireAppKey, async (req, res) => {
+  const data = req.body && req.body.data;
+  const baseVersion = Number(req.body && req.body.baseVersion);
+
+  if (!data || typeof data !== "object" || Array.isArray(data) || !Number.isInteger(baseVersion)) {
+    return res.status(400).json({ success: false, error: "Envie data e baseVersion." });
+  }
+
+  try {
+    // só grava se ninguém salvou outra versão no meio do caminho
+    const result = baseVersion === 0
+      ? await pool.query(
+          `INSERT INTO app_data (id, data, version, updated_at)
+           VALUES ($1, $2, 1, NOW())
+           ON CONFLICT (id) DO NOTHING
+           RETURNING version, updated_at`,
+          [DATA_ID, data]
+        )
+      : await pool.query(
+          `UPDATE app_data
+           SET data = $2, version = version + 1, updated_at = NOW()
+           WHERE id = $1 AND version = $3
+           RETURNING version, updated_at`,
+          [DATA_ID, data, baseVersion]
+        );
+
+    if (!result.rows.length) {
+      const current = await pool.query(
+        "SELECT data, version, updated_at FROM app_data WHERE id = $1",
+        [DATA_ID]
+      );
+      const row = current.rows[0] || { data: null, version: 0, updated_at: null };
+
+      return res.status(409).json({
+        success: false,
+        error: "Os dados foram alterados em outro aparelho.",
+        data: row.data,
+        version: row.version,
+        updatedAt: row.updated_at
+      });
+    }
+
+    res.json({
+      success: true,
+      version: result.rows[0].version,
+      updatedAt: result.rows[0].updated_at
+    });
+  } catch (error) {
+    console.error("Erro ao salvar dados:", error.message);
+    res.status(500).json({ success: false, error: "Não foi possível salvar." });
   }
 });
 
